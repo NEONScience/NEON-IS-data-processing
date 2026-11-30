@@ -4,7 +4,7 @@ numpy==1.26.4
 pandas==2.2.2
 pyarrow==16.1.0
 python-dateutil==2.9.0.post0
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 pytz==2024.1
 six==1.16.0
 structlog==24.2.0
