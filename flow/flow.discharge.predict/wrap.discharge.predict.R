@@ -126,6 +126,36 @@ wrap.discharge.predict <- function(DirIn,
   }else{
     EOS_1_min <- NULL
   }
+
+  # Format the publication table
+  colHeaders <- c('startDateTime',
+                  'endDateTime',
+                  'stationHorizontalID',
+                  'curveID',
+                  'regressionID',
+                  'stageContinuous',
+                  'stageTotalUncert',
+                  'dischargeContinuous',
+                  'dischargeUpperParamUncert',
+                  'dischargeLowerParamUncert',
+                  'dischargeUpperRemnUncert',
+                  'dischargeLowerRemnUncert',
+                  'dischargeCorrectionApplied',
+                  'dischargeGapFilledInterpolation',
+                  'dischargeGapFilledConstant',
+                  'dischargeGapFilledUSGS',
+                  'dischargeCorrectedShiftPre',
+                  'dischargeCorrectedShiftPost',
+                  'waterColumnHeightContinuous',
+                  'waterColumnHeightCorrectionApplied',
+                  'waterColumnHeightGapFilledInterpolation',
+                  'waterColumnHeightGapFilledConstant',
+                  'waterColumnHeightGapFilledTransducer',
+                  'waterColumnHeightGapFilledConductivity',
+                  'waterColumnHeightCorrectedShiftPre',
+                  'waterColumnHeightCorrectedShiftPost',
+                  'waterColumnHeightNullFailQM',
+                  'dischargeFinalQF')
   
   
   # Workflow for predicting uncorrected discharge ####
@@ -208,35 +238,7 @@ wrap.discharge.predict <- function(DirIn,
         )%>%
         dplyr::mutate(dplyr::across(dplyr::everything(), ~ replace(., is.nan(.), NA)))
       
-      # Format the publication table ####
-      colHeaders <- c('startDateTime',
-                      'endDateTime',
-                      'stationHorizontalID',
-                      'curveID',
-                      'regressionID',
-                      'stageContinuous',
-                      'stageTotalUncert',
-                      'dischargeContinuous',
-                      'dischargeUpperParamUncert',
-                      'dischargeLowerParamUncert',
-                      'dischargeUpperRemnUncert',
-                      'dischargeLowerRemnUncert',
-                      'dischargeCorrectionApplied',
-                      'dischargeGapFilledInterpolation',
-                      'dischargeGapFilledConstant',
-                      'dischargeGapFilledUSGS',
-                      'dischargeCorrectedShiftPre',
-                      'dischargeCorrectedShiftPost',
-                      'waterColumnHeightContinuous',
-                      'waterColumnHeightCorrectionApplied',
-                      'waterColumnHeightGapFilledInterpolation',
-                      'waterColumnHeightGapFilledConstant',
-                      'waterColumnHeightGapFilledTransducer',
-                      'waterColumnHeightGapFilledConductivity',
-                      'waterColumnHeightCorrectedShiftPre',
-                      'waterColumnHeightCorrectedShiftPost',
-                      'waterColumnHeightNullFailQM',
-                      'dischargeFinalQF')
+      
       CSD_15_min <- data.frame(matrix(data=NA,
                                       nrow=nrow(EOS_1_min_sum),
                                       ncol=length(colHeaders)))
@@ -875,7 +877,7 @@ wrap.discharge.predict <- function(DirIn,
 
       # Error handling If there are 0 records
       if(base::nrow(usgsData)<1){
-        log$warn("Zero (0) USGS discharge data records retrieved. Skipping this date.")
+        log$error("Zero (0) USGS discharge data records retrieved. Skipping this date.")
         base::stop()
       }
 
@@ -991,7 +993,9 @@ wrap.discharge.predict <- function(DirIn,
       ] <- 1
       CSD_15_min$dischargeCorrectionApplied[
         CSD_15_min$dischargeCorrectionApplied!=1
-      ] <- 0      
+      ] <- 0 
+      #reorder columns to match colHeaders
+      CSD_15_min <- CSD_15_min[, colHeaders]
     }else{
       log$error(base::paste0("No SWE or CSD data available for this date."))
       base::stop()
