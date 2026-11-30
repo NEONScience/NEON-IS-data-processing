@@ -9,7 +9,7 @@ attrs==25.4.0
 backcall==0.2.0
 beautifulsoup4==4.14.2
 betterproto==2.0.0b6
-bleach==6.2.0
+bleach==6.4.0
 cachetools==6.2.1
 certifi==2025.10.5
 cffi==2.0.0
