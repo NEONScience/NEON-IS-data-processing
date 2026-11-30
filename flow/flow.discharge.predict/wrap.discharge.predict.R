@@ -994,8 +994,9 @@ wrap.discharge.predict <- function(DirIn,
       CSD_15_min$dischargeCorrectionApplied[
         CSD_15_min$dischargeCorrectionApplied!=1
       ] <- 0 
-      #reorder columns to match colHeaders
-      CSD_15_min <- CSD_15_min[, colHeaders]
+      missingHeaders <- base::setdiff(colHeaders, base::names(CSD_15_min))
+      CSD_15_min[missingHeaders] <- NA
+      CSD_15_min <- CSD_15_min[, colHeaders, drop = FALSE]
     }else{
       log$error(base::paste0("No SWE or CSD data available for this date."))
       base::stop()
