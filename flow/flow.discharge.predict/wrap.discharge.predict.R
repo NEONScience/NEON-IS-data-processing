@@ -875,11 +875,7 @@ wrap.discharge.predict <- function(DirIn,
 
       # Error handling If there are 0 records
       if(base::nrow(usgsData)<1){
-        log$error("Zero (0) USGS discharge data records retrieved")
-        base::stop()
-      }
-      if(base::length(usgsData)<1){
-        log$error("Zero (0) USGS discharge data records retrieved")
+        log$warn("Zero (0) USGS discharge data records retrieved. Skipping this date.")
         base::stop()
       }
 
