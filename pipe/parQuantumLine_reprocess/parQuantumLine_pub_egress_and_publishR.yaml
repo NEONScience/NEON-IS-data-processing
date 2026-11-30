@@ -108,7 +108,7 @@ transform:
     # ERR_PATH can be changed, it is user specified
     ERR_PATH: /pfs/out/errored_datums
     STARTING_PATH_INDEX: "2" # starting path index to process pub packages. Use "2" to process the whole repo with path structure /pfs/repo_name/...
-    PROD: "false"       # false for non-prod, true for prod      
+    PROD: "true"       # false for non-prod, true for prod      
     STAGING: "true"     # The default is true.   
 
     # Environment variables for 2nd module: pub_upload.
