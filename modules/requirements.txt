@@ -75,7 +75,7 @@ pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycparser==2.23
 pyfakefs==5.10.2
-Pygments==2.19.2
+Pygments==2.20.0
 pytest==8.4.2
 python-dateutil==2.9.0.post0
 python-dotenv==1.0.0
