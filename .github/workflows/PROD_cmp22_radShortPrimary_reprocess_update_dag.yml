@@ -2,7 +2,7 @@ name: PROD-cmp22-radShortPrimary-reprocess-update-dag
 on:
   push:
     branches:
-      - 'prod'
+      - 'none'
     paths:
       - 'pipe/cmp22_reprocess/*.yaml'
       - 'pipe/cmp22_reprocess/pipe_list_cmp22R.txt'
