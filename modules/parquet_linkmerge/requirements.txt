@@ -2,7 +2,7 @@ environs==11.0.0
 marshmallow==3.21.3
 numpy==1.26.4
 pandas==2.2.2
-pyarrow==16.1.0
+pyarrow==23.0.1
 python-dateutil==2.9.0.post0
 python-dotenv==1.0.1
 pytz==2024.1
