@@ -1,7 +1,7 @@
 pipeline:
   name: l4discharge_csd_swe_group
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-discharge-parse-os-inputs:sha-2862ee8
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-discharge-parse-os-inputs:v2.0.1
   cmd:
   - sh
   - "-c"
