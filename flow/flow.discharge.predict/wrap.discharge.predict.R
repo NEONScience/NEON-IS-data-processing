@@ -983,7 +983,9 @@ wrap.discharge.predict <- function(DirIn,
        |(length(EOS_1_min)==0 & length(CSD_15_min)>0)){
       log$info(base::paste0("CSD file is available and will passed through. FileName: ",correctedFile))
       outFileName <-correctedFile
-      CSD_15_min$waterColumnHeightNullFailQM <- 100-as.numeric(CSD_15_min$waterColumnHeightNullFailQM)
+      if ("waterColumnHeightNullFailQM" %in% base::names(CSD_15_min)) {
+        CSD_15_min$waterColumnHeightNullFailQM <- 100-as.numeric(CSD_15_min$waterColumnHeightNullFailQM)
+      }
       CSD_15_min$dischargeCorrectionApplied[
         CSD_15_min$waterColumnHeightCorrectionApplied==1
         |CSD_15_min$dischargeCorrectedShiftPost==1
