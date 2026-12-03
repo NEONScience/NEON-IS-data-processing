@@ -74,6 +74,7 @@
 #     changing test so that it looks at inlet temp rather than status
 #   Teresa Burlingame  (2026-11-25)
 #     flag heater error when inlet temp reports failure value (99.9) and cell temp is below 1 C
+#     missing inlet temp is only flagged -1 when cell temp is missing or below 1 C
 ##############################################################################################
 wrap.precip.pluvio.flags<- function(DirIn,
                                     DirOutBase,
@@ -185,7 +186,8 @@ wrap.precip.pluvio.flags<- function(DirIn,
   qfPlau$heaterErrorQF[inletFail & !base::is.na(cellTemp) & cellTemp < cellTempCold] <- 1
   qfPlau$heaterErrorQF[inletFrozen & !base::is.na(cellTemp) & cellTemp > -40] <- 1 #see if there's a threshold where it stops trying to heat?
   qfPlau$heaterErrorQF[(inletFail | inletFrozen) & base::is.na(cellTemp)] <- -1
-  qfPlau$heaterErrorQF[base::is.na(inletTemp)] <- -1
+  # A missing inlet temp only matters if the cell temp can't rule out freezing
+  qfPlau$heaterErrorQF[base::is.na(inletTemp) & (base::is.na(cellTemp) | cellTemp < cellTempCold)] <- -1
   
       nameFileQfOutFlag <- fileQfPlau
 
