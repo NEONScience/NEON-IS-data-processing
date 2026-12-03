@@ -165,7 +165,7 @@ wrap.discharge.parse.os.inputs <- function(DirIn,
   # What is the date and site for the current directory?
   startDate <- as.POSIXct(stringr::str_extract(DirIn, "\\d{4}/\\d{2}/\\d{2}"),
                           tz="UTC")
-  endDate <- startDate+secInDay
+  endDate <- startDate+secInDay-(60*15)
   site <- stringr::str_extract(DirIn, "(?<=l4discharge_)[A-Z]{4}")
   date <- format(startDate,"%Y/%m/%d") #for file naming
   
@@ -187,7 +187,7 @@ wrap.discharge.parse.os.inputs <- function(DirIn,
                                      LnkSubObj=TRUE,
                                      log=log) 
   
-  # The flags folder is already populated from the calibration module. Copy over any existing files.
+  # Copy over any existing files.
   fileCopy <- base::list.files(DirInData,recursive=TRUE) # Files to copy over
   # Symbolically link each file
   for(idxFileCopy in fileCopy){
@@ -219,8 +219,6 @@ wrap.discharge.parse.os.inputs <- function(DirIn,
         &sdrc_curveIdentification_pub$curveID==max(sdrc_curveIdentification_pub$curveID[grepl(paste0("^",curveIDsite,"\\."), sdrc_curveIdentification_pub$curveID)]),
       ]
     }
-
-    # Write out data associated with active curve
 
     # Write curveIdentification
     write_currCurveData <-
