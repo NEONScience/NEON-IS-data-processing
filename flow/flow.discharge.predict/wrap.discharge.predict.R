@@ -71,6 +71,8 @@
 #     added code for processing USGS discharge data
 #   Nora Catolico (2026-11-24)
 #     vectorized handling of USGS discharge data, update documentation
+#   Nora Catolico (2026-12-07)
+#     updated to filter supplemental tables that should be included in output
 ##############################################################################################
 wrap.discharge.predict <- function(DirIn,
                                    DirOutBase,
@@ -83,6 +85,10 @@ wrap.discharge.predict <- function(DirIn,
   InfoDirIn <- NEONprocIS.base::def.dir.splt.pach.time(DirIn)
   DirInData <- fs::path(DirIn,'data')
   DirBaM <- fs::path(DirIn,'BaM_beta')
+  startDate <- lubridate::floor_date(InfoDirIn$time, unit = "day")
+  startDate <- lubridate::with_tz(startDate, tzone = "UTC")
+  nextDate <- startDate + lubridate::days(1)
+  site <- base::substr(base::sub(".*_", "", base::basename(InfoDirIn$dirRepo)), 1, 4)
   
   # create output 
   DirOutData <- base::paste0(DirOutBase,InfoDirIn$dirRepo,'/data')
@@ -157,7 +163,163 @@ wrap.discharge.predict <- function(DirIn,
                   'waterColumnHeightNullFailQM',
                   'dischargeFinalQF')
   
-  
+  # Read in and filter files for output publication table 
+  if(site!="TOMB"){
+    #read in gaugeWaterColumnRegression
+    gaugeWaterColumnRegression  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
+                      "NEON.DOM.SITE.DP1.00133.001.csd_gaugeWaterColumnRegression_pub.parquet",
+                      sep = "/"),log = log),silent = FALSE)
+    if (base::any(base::class(gaugeWaterColumnRegression) == 'try-error')) {
+            # Generate error and stop execution
+            log$error(base::paste0(DirInOSData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugeWaterColumnRegression_pub.parquet is unreadable"))
+            base::stop()
+          }
+    regressionEndDay <- lubridate::floor_date(lubridate::ymd_hms(gaugeWaterColumnRegression$regressionEndDate, tz = "UTC"), unit = "day")
+    gaugeWaterColumnRegressionPub <- gaugeWaterColumnRegression[base::which(regressionEndDay == startDate), ]
+
+    # Read in gaugePressureRelationship
+    gaugePressureRelationship  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
+                    "NEON.DOM.SITE.DP4.00133.001.sdrc_gaugePressureRelationship_pub.parquet",
+                    sep = "/"),log = log),silent = FALSE)
+    if (base::any(base::class(gaugePressureRelationship) == 'try-error')) {
+      # Generate error and stop execution
+      log$error(base::paste0(DirInOSData,"/NEON.DOM.SITE.DP4.00133.001.sdrc_gaugePressureRelationship_pub.parquet is unreadable"))
+      base::stop()
+    }
+    gaugePressureEndDay <- lubridate::floor_date(lubridate::ymd_hms(gaugePressureRelationship$endDate, tz = "UTC"), unit = "day")
+    gaugePressureRelationshipPub <- gaugePressureRelationship[gaugePressureEndDay >=startDate & gaugePressureEndDay < nextDate,]
+    
+    #read in constantBiasShift
+    constantBiasShift  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
+                      "NEON.DOM.SITE.DP1.00133.001.csd_constantBiasShift_pub.parquet",
+                      sep = "/"),log = log),silent = TRUE)
+    if (base::any(base::class(constantBiasShift) == 'try-error')) {
+      log$debug(base::paste0("No constantBiasShift_pub file found in ", DirInOSData, ". Continuing without it."))
+    }else{
+      constantBiasShiftEndDay <- lubridate::floor_date(lubridate::ymd_hms(constantBiasShift$endDate, tz = "UTC"), unit = "day")
+      constantBiasShiftPub <- constantBiasShift[constantBiasShiftEndDay >=startDate & constantBiasShiftEndDay < nextDate,]
+    }
+
+    #read in gapFillingRegression
+    gapFillingRegression  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
+                      "NEON.DOM.SITE.DP1.00133.001.csd_gapFillingRegression_pub.parquet",
+                      sep = "/"),log = log),silent = TRUE)
+    if (base::any(base::class(gapFillingRegression) == 'try-error')) {
+      log$debug(base::paste0("No gapFillingRegression_pub file found in ", DirInOSData, ". Continuing without it."))
+    }else{
+      gapFillingRegressionEndDay <- lubridate::floor_date(lubridate::ymd_hms(gapFillingRegression$endDate, tz = "UTC"), unit = "day")
+      gapFillingRegressionPub <- gapFillingRegression[gapFillingRegressionEndDay >=startDate & gapFillingRegressionEndDay < nextDate,]
+    }
+
+    #read in dataGapToFillMethodMapping
+    dataGapToFillMethodMapping  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
+                      "NEON.DOM.SITE.DP1.00133.001.csd_dataGapToFillMethodMapping_pub.parquet",
+                      sep = "/"),log = log),silent = TRUE)
+    if (base::any(base::class(dataGapToFillMethodMapping) == 'try-error')) {
+      log$debug(base::paste0("No dataGapToFillMethodMapping_pub file found in ", DirInOSData, ". Continuing without it."))
+    }else{
+      dataGapToFillMethodMappingEndDay <- lubridate::floor_date(lubridate::ymd_hms(dataGapToFillMethodMapping$endDate, tz = "UTC"), unit = "day")
+      dataGapToFillMethodMappingPub <- dataGapToFillMethodMapping[dataGapToFillMethodMappingEndDay >=startDate & dataGapToFillMethodMappingEndDay < nextDate,]
+    }
+
+    ##write out filtered tables
+
+    if(base::exists("gaugeWaterColumnRegressionPub", inherits = FALSE) && base::nrow(gaugeWaterColumnRegressionPub) > 0){
+      write_gaugeWaterColumnRegressionPub <- try(NEONprocIS.base::def.wrte.parq(
+        data = gaugeWaterColumnRegressionPub,
+        NameFile = paste(DirOutData,
+                        "NEON.DOM.SITE.DP1.00133.001.csd_gaugeWaterColumnRegression_pub.parquet",
+                        sep = "/")
+        ),silent=TRUE)
+      if(inherits(write_gaugeWaterColumnRegressionPub,"try-error")){
+        log$error(base::paste0("Failed to write gaugeWaterColumnRegressionPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugeWaterColumnRegression_pub.parquet"))
+      }else{
+        log$debug(base::paste0("Successfully wrote gaugeWaterColumnRegressionPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugeWaterColumnRegression_pub.parquet"))
+      }
+    }else{
+      log$debug(base::paste0("No gaugeWaterColumnRegressionPub data ending on ", startDate, ". Continuing."))
+    }
+
+    if(base::exists("gaugePressureRelationshipPub", inherits = FALSE) && base::nrow(gaugePressureRelationshipPub) > 0){
+      write_gaugePressureRelationshipPub <- try(NEONprocIS.base::def.wrte.parq(
+        data = gaugePressureRelationshipPub,
+        NameFile = paste(DirOutData,
+                        "NEON.DOM.SITE.DP1.00133.001.csd_gaugePressureRelationship_pub.parquet",
+                        sep = "/")
+        ),silent=TRUE)
+      if(inherits(write_gaugePressureRelationshipPub,"try-error")){
+        log$error(base::paste0("Failed to write gaugePressureRelationshipPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugePressureRelationship_pub.parquet"))
+      }else{
+        log$debug(base::paste0("Successfully wrote gaugePressureRelationshipPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugePressureRelationship_pub.parquet"))
+      }
+    }else{
+      log$debug(base::paste0("No gaugePressureRelationshipPub data ending on ", startDate, ". Continuing."))
+    }
+
+    if(base::exists("constantBiasShiftPub", inherits = FALSE) && base::nrow(constantBiasShiftPub) > 0){
+      write_constantBiasShiftPub <- try(NEONprocIS.base::def.wrte.parq(
+        data = constantBiasShiftPub,
+        NameFile = paste(DirOutData,
+                        "NEON.DOM.SITE.DP1.00133.001.csd_constantBiasShift_pub.parquet",
+                        sep = "/")
+        ),silent=TRUE)
+      if(inherits(write_constantBiasShiftPub,"try-error")){
+        log$error(base::paste0("Failed to write constantBiasShiftPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_constantBiasShift_pub.parquet"))
+      }else{
+        log$debug(base::paste0("Successfully wrote constantBiasShiftPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_constantBiasShift_pub.parquet"))
+      }
+    }else{
+      log$debug(base::paste0("No constantBiasShiftPub data ending on ", startDate, ". Continuing."))
+    }
+
+    if(base::exists("gapFillingRegressionPub", inherits = FALSE) && base::nrow(gapFillingRegressionPub) > 0){
+      write_gapFillingRegressionPub <- try(NEONprocIS.base::def.wrte.parq(
+        data = gapFillingRegressionPub,
+        NameFile = paste(DirOutData,
+                        "NEON.DOM.SITE.DP1.00133.001.csd_gapFillingRegression_pub.parquet",
+                        sep = "/")
+        ),silent=TRUE)
+      if(inherits(write_gapFillingRegressionPub,"try-error")){
+        log$error(base::paste0("Failed to write gapFillingRegressionPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gapFillingRegression_pub.parquet"))
+      }else{
+        log$debug(base::paste0("Successfully wrote gapFillingRegressionPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gapFillingRegression_pub.parquet"))
+      }
+    }else{
+      log$debug(base::paste0("No gapFillingRegressionPub data ending on ", startDate, ". Continuing."))
+    }
+
+    if(base::exists("dataGapToFillMethodMappingPub", inherits = FALSE) && base::nrow(dataGapToFillMethodMappingPub) > 0){
+      write_dataGapToFillMethodMappingPub <- try(NEONprocIS.base::def.wrte.parq(
+        data = dataGapToFillMethodMappingPub,
+        NameFile = paste(DirOutData,
+                        "NEON.DOM.SITE.DP1.00133.001.csd_dataGapToFillMethodMapping_pub.parquet",
+                        sep = "/")
+        ),silent=TRUE)
+      if(inherits(write_dataGapToFillMethodMappingPub,"try-error")){
+        log$error(base::paste0("Failed to write dataGapToFillMethodMappingPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_dataGapToFillMethodMapping_pub.parquet"))
+      }else{
+        log$debug(base::paste0("Successfully wrote dataGapToFillMethodMappingPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_dataGapToFillMethodMapping_pub.parquet"))
+      }
+    }else{
+      log$debug(base::paste0("No dataGapToFillMethodMappingPub data ending on ", startDate, ". Continuing."))
+    }
+    
+  }else{
+    # Read in the gaugeWaterColumnRegression data - stashed local from pachctl query
+    dischargeRegressionUSGS  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
+                      "NEON.DOM.SITE.DP1.00133.001.csd_dischargeRegressionUSGS_pub.parquet",
+                      sep = "/"),log = log),silent = FALSE)
+    if (base::any(base::class(dischargeRegressionUSGS) == 'try-error')) {
+      # Generate error and stop execution
+      log$error(base::paste0(DirInOSData,"/NEON.DOM.SITE.DP1.00133.001.csd_dischargeRegressionUSGS_pub.parquet is unreadable"))
+      base::stop()
+    }
+    
+    dischargeRegressionUSGSEndDay <- lubridate::floor_date(lubridate::ymd_hms(dischargeRegressionUSGS$endDate, tz = "UTC"), unit = "day")
+    dischargeRegressionUSGSPub <- dischargeRegressionUSGS[dischargeRegressionUSGSEndDay >=startDate & dischargeRegressionUSGSEndDay < nextDate,]
+  }
+
+
   # Workflow for predicting uncorrected discharge ####
   if(length(EOS_1_min)>0 & length(CSD_15_min)==0){
     log$info(base::paste0("No CSD file exists. SWE file will be processed. FileName: ",uncorrectedFile))
@@ -173,7 +335,7 @@ wrap.discharge.predict <- function(DirIn,
     siteID_surveyLoc <- ifelse(qHOR=="150","inflow",ifelse(qHOR=="160","outflow",siteID))
 
     # Workflow for modelling discharge using BaM
-    if(siteID!="TOMB"){ 
+    if(site!="TOMB"){ 
       # Set paths and parse configuration files ####
       dirConfig <- paste0(DirBaM,"/BaM_BaRatin/")
       nameRegex <- "^\"|\" .*"
@@ -249,16 +411,7 @@ wrap.discharge.predict <- function(DirIn,
       
       # Non-NA EOS_1_min surfacewaterColumnHeight data?
       if(length(which(!is.na(EOS_1_min$surfacewaterColumnHeight))) > 0){
-        # Determine if modeling with a current or previous regression ####    
-        # Read in the gaugeWaterColumnRegression data - stashed local from pachctl query
-        gaugeWaterColumnRegression  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
-                          "NEON.DOM.SITE.DP1.00133.001.csd_gaugeWaterColumnRegression_pub.parquet",
-                          sep = "/"),log = log),silent = FALSE)
-        if (base::any(base::class(gaugeWaterColumnRegression) == 'try-error')) {
-          # Generate error and stop execution
-          log$error(base::paste0(DirInOSData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugeWaterColumnRegression_pub.parquet is unreadable"))
-          base::stop()
-        }
+        # Determine if modeling with a current or previous regression ####
         # Check if there is a regression available 
         regAvailable <- any(grepl(siteID_os,gaugeWaterColumnRegression$regressionID)
                             &((gaugeWaterColumnRegression$regressionStartDate<=startDate
@@ -283,9 +436,15 @@ wrap.discharge.predict <- function(DirIn,
           ]
         }else{
           # If no, subset to most recent regression
-          prevReg <- max(gaugeWaterColumnRegression$regressionID[
+          siteRegIDs <- gaugeWaterColumnRegression$regressionID[
             grepl(siteID_os,gaugeWaterColumnRegression$regressionID)
-          ])
+          ]
+          if(length(siteRegIDs) == 0){
+            log$error(base::paste0("No gaugeWaterColumnRegression records found for ", siteID_os,
+                                   " in ", DirInOSData, ". Cannot model stage."))
+            base::stop()
+          }
+          prevReg <- max(siteRegIDs)
           gaugeWaterColumnRegression <- gaugeWaterColumnRegression[
             gaugeWaterColumnRegression$regressionID==prevReg,
           ]
@@ -299,19 +458,10 @@ wrap.discharge.predict <- function(DirIn,
         EOS_1_min_sum$regressionID <- NA
         EOS_1_min_sum$calcStage <- NA
         EOS_1_min_sum$stageUnc <- NA
-        for(r in 1:length(regID)){
+        for(r in seq_along(regID)){
           currReg <- gaugeWaterColumnRegression[r,]
-          # Model stage and estimate systematic uncertainty ####
-        
-          # Read in the curveIdentification data - stashed locally from pachctl query
-          gaugePressureRelationship  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
-                          "NEON.DOM.SITE.DP4.00133.001.sdrc_gaugePressureRelationship_pub.parquet",
-                          sep = "/"),log = log),silent = FALSE)
-          if (base::any(base::class(gaugePressureRelationship) == 'try-error')) {
-            # Generate error and stop execution
-            log$error(base::paste0(DirInOSData,"/NEON.DOM.SITE.DP4.00133.001.sdrc_gaugePressureRelationship_pub.parquet is unreadable"))
-            base::stop()
-          }
+          # Model stage and estimate systematic uncertainty ####       
+          
           gaugePress <- gaugePressureRelationship[
             gaugePressureRelationship$regressionID==currReg$regressionID,
           ]
@@ -326,7 +476,7 @@ wrap.discharge.predict <- function(DirIn,
             xsub <- which(EOS_1_min_sum$roundDate>=currReg$regressionStartDate
                           &EOS_1_min_sum$roundDate<=currReg$regressionEndDate)
           }else{
-            xsub <- seq(1:nrow(EOS_1_min_sum))
+            xsub <- seq_len(nrow(EOS_1_min_sum))
           }
           EOS_1_min_sum$regressionID[xsub] <- currReg$regressionID
           gaugePress_model_fit <- data.frame(
@@ -387,9 +537,15 @@ wrap.discharge.predict <- function(DirIn,
           ]
         }else{
           # If no, subset to most recent curve
-          prevCurve <- max(curveIdentification$curveID[
+          siteCurveIDs <- curveIdentification$curveID[
             grepl(siteID_os,curveIdentification$curveID)
-          ])
+          ]
+          if(length(siteCurveIDs) == 0){
+            log$error(base::paste0("No curveIdentification records found for ", siteID_os,
+                                   " in ", DirInOSData, ". Cannot model discharge."))
+            base::stop()
+          }
+          prevCurve <- max(siteCurveIDs)
           curveIdentification <- curveIdentification[
             curveIdentification$curveID==prevCurve,
           ]
@@ -400,7 +556,7 @@ wrap.discharge.predict <- function(DirIn,
                                                       tz="UTC")
         curveID <- curveIdentification$curveID
         
-        for(c in 1:length(curveID)){
+        for(c in seq_along(curveID)){
           # c=1
           currCurve <- curveIdentification[c,]
           # Configure priors for BaM! predictive model ####
@@ -699,7 +855,7 @@ wrap.discharge.predict <- function(DirIn,
           #Need to loop through these to the whole list
           stage_noisy <- matrix(NA, ncol = numSpag, nrow = length(dataForBaM))
           if(length(dataForBaM) > 0){
-            for(j in 1:length(dataForBaM)){
+            for(j in seq_along(dataForBaM)){
               stage_noisy[j,] <- rnorm(numSpag,mean = kMean[j],sd = kStd[j])
             }
           }      
@@ -785,6 +941,8 @@ wrap.discharge.predict <- function(DirIn,
         CSD_15_min$regressionID[is.na(CSD_15_min$waterColumnHeightContinuous)] <- NA
       }else{
         log$info(paste0("All EOS_1_min surfacewaterColumnHeight values are NA for ", DirIn))
+        CSD_15_min$waterColumnHeightNullFailQM <- 100
+        CSD_15_min$dischargeFinalQF <- 1
       }     
       
       # Generate output file name for CSD_15_min data
@@ -796,16 +954,7 @@ wrap.discharge.predict <- function(DirIn,
       secondsInDay <- 60*60*24
       isDateFormat <- "%Y-%m-%dT%H:%M:%S.000Z"
       convCFStoLPS <- 28.316847
-
-      # Read in the gaugeWaterColumnRegression data - stashed local from pachctl query
-      dischargeRegressionUSGS  <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste(DirInOSData,
-                        "NEON.DOM.SITE.DP1.00133.001.csd_dischargeRegressionUSGS_pub.parquet",
-                        sep = "/"),log = log),silent = FALSE)
-      if (base::any(base::class(dischargeRegressionUSGS) == 'try-error')) {
-        # Generate error and stop execution
-        log$error(base::paste0(DirInOSData,"/NEON.DOM.SITE.DP1.00133.001.csd_dischargeRegressionUSGS_pub.parquet is unreadable"))
-        base::stop()
-      }
+      
       # Check if there is a regression available 
       regAvailable <- base::any(base::grepl(siteID_os,dischargeRegressionUSGS$usgsDischargeRegID)
                           &((dischargeRegressionUSGS$usgsDischargeRegStartDate<=startDate
@@ -830,9 +979,15 @@ wrap.discharge.predict <- function(DirIn,
         ]
       }else{
         # If no, subset to most recent regression
-        prevReg <- base::max(dischargeRegressionUSGS$usgsDischargeRegID[
+        siteRegIDs <- dischargeRegressionUSGS$usgsDischargeRegID[
           base::grepl(siteID_os,dischargeRegressionUSGS$usgsDischargeRegID)
-        ])
+        ]
+        if(base::length(siteRegIDs) == 0){
+          log$error(base::paste0("No dischargeRegressionUSGS records found for ", siteID_os,
+                                 " in ", DirInOSData, ". Cannot derive USGS discharge."))
+          base::stop()
+        }
+        prevReg <- base::max(siteRegIDs)
         dischargeRegressionUSGS <- dischargeRegressionUSGS[
           dischargeRegressionUSGS$usgsDischargeRegID==prevReg,
         ]
@@ -861,122 +1016,142 @@ wrap.discharge.predict <- function(DirIn,
         time = c(startDate-secondsInDay,
                  endDate+secondsInDay)),
         silent=TRUE)
-      downloadDate <- base::Sys.time()
+      # Round to whole seconds; sub-ms precision cannot be cast to the output's ms timestamp
+      downloadDate <- lubridate::round_date(lubridate::with_tz(base::Sys.time(), tzone = "UTC"), unit = "second")
 
       # Error handling if the GET was unsuccessful
       if(base::isTRUE(base::attr(usgsData, "class") == "try-error")){
         # Generate error and stop execution
         log$error("USGS discharge data could not be retrieved.")
         base::stop()
-      }
+      }else{
+        
+      }     
 
       # Subset to the data for this search interval
       usgsData <- usgsData[
-        usgsData$time>=startDate&usgsData$time<endDate,
+        usgsData$time>=startDate&usgsData$time<=endDate,
       ]
 
       # Error handling If there are 0 records
       if(base::nrow(usgsData)<1){
-        log$error("Zero (0) USGS discharge data records retrieved")
-        base::stop()
-      }
-
-      #Generate the publication table format
-      continuousDischargeUSGS_names <- c("startDate",
-                                         "endDate",
-                                         "siteID",
-                                         "stationHorizontalID",
-                                         "namedLocation",
-                                         "usgsSiteNumber",                                         
-                                         "usgsDischargeRegID",
-                                         "usgsDischarge",
-                                         "regressionDerivedDischarge",
-                                         "withRegressionUncQLower2Std",
-                                         "withRegressionUncQUpper2Std",
-                                         "withRegressionUncQLower1Std",
-                                         "withRegressionUncQUpper1Std",
-                                         "usgsDownloadDate",
-                                         "usgsValueQualCode",
-                                         "dischargeFinalQF")
-      csd_continuousDischargeUSGS_pub <- base::data.frame(
-        base::matrix(data = NA,
-               ncol = base::length(continuousDischargeUSGS_names),
-               nrow = base::nrow(usgsData)))
-      base::names(csd_continuousDischargeUSGS_pub) <- continuousDischargeUSGS_names
-
-      #Populate the publication table with the metadata and USGS data
-      csd_continuousDischargeUSGS_pub$siteID <- siteID
-      csd_continuousDischargeUSGS_pub$stationHorizontalID <- qHOR
-      csd_continuousDischargeUSGS_pub$namedLocation <- siteID
-      csd_continuousDischargeUSGS_pub$usgsSiteNumber <- usgsSiteNumber
-      csd_continuousDischargeUSGS_pub$startDate <- base::as.POSIXct(
-        usgsData$time, 
-        tz = "UTC", 
-        format = isDateFormat)
-      csd_continuousDischargeUSGS_pub$endDate <- base::as.POSIXct(
-        usgsData$time,
-        tz = "UTC",
-        format = isDateFormat)
-      csd_continuousDischargeUSGS_pub$usgsDischarge <- usgsData$value*convCFStoLPS
-      csd_continuousDischargeUSGS_pub$usgsDownloadDate <- base::as.POSIXct(
-        downloadDate,
-        tz = "UTC",
-        format = isDateFormat)
-      csd_continuousDischargeUSGS_pub$usgsValueQualCode <- usgsData$qualifier
-
-      #Add regression ID to the publication table
-      csd_continuousDischargeUSGS_pub$usgsDischargeRegID <- regID
-
-      # Use the last regression for duplicate IDs, as in the original loop.
-      regOrder <- base::rev(base::seq_len(base::nrow(dischargeRegressionUSGS)))
-      regMatches <- base::match(
-        csd_continuousDischargeUSGS_pub$usgsDischargeRegID,
-        dischargeRegressionUSGS$usgsDischargeRegID[regOrder]
-      )
-      matchedRows <- base::which(!base::is.na(regMatches))
-      matchedRegressions <- dischargeRegressionUSGS[
-        regOrder[regMatches[matchedRows]], , drop = FALSE
-      ]
-      logUSGSDischarge <- base::log10(csd_continuousDischargeUSGS_pub$usgsDischarge[matchedRows])
-      regSlope <- matchedRegressions$usgsDischargeRegSlope
-      regIntercept <- matchedRegressions$usgsDischargeRegIntercept
-      regSlopeSE <- matchedRegressions$usgsDischargeRegSlopeSE
-      regInterceptSE <- matchedRegressions$usgsDischargeRegInterceptSE
-
-      csd_continuousDischargeUSGS_pub$regressionDerivedDischarge[matchedRows] <-
-        10^(logUSGSDischarge * regSlope + regIntercept)
-      csd_continuousDischargeUSGS_pub$withRegressionUncQLower2Std[matchedRows] <-
-        10^(logUSGSDischarge * (regSlope - 1.96 * regSlopeSE) + (regIntercept - 1.96 * regInterceptSE))
-      csd_continuousDischargeUSGS_pub$withRegressionUncQUpper2Std[matchedRows] <-
-        10^(logUSGSDischarge * (regSlope + 1.96 * regSlopeSE) + (regIntercept + 1.96 * regInterceptSE))
-      csd_continuousDischargeUSGS_pub$withRegressionUncQLower1Std[matchedRows] <-
-        10^(logUSGSDischarge * (regSlope - regSlopeSE) + (regIntercept - regInterceptSE))
-      csd_continuousDischargeUSGS_pub$withRegressionUncQUpper1Std[matchedRows] <-
-        10^(logUSGSDischarge * (regSlope + regSlopeSE) + (regIntercept + regInterceptSE))
-
-      #Assign final QF based only on null timestamps
-      csd_continuousDischargeUSGS_pub$dischargeFinalQF <- base::ifelse(base::is.na(csd_continuousDischargeUSGS_pub$usgsDischarge),1,0)
-
-      outFileName <- base::gsub("surfacewater-physical","l4discharge",uncorrectedFile)
-      outFileName <- base::gsub("EOS_1_min_001","CSD_USGS_100",outFileName)
-      write_CSD_USGS <- base::try(NEONprocIS.base::def.wrte.parq(
-        data = csd_continuousDischargeUSGS_pub,
-        NameFile = base::paste(DirOutData,
-                         outFileName,
-                         sep = "/"),
-        Schm = SchmUSGSOut
-        ),
-        silent=TRUE
-        )
-      if(base::inherits(write_CSD_USGS,"try-error")){
-        log$error(base::paste0("Failed to write CSD_USGS file: ", DirOutData,"/",outFileName))
-        base::stop(base::attr(write_CSD_USGS, "condition"))
+        log$info(paste0("Zero (0) USGS discharge data records retrieved for ",siteID," on ", startDate))
+        base::return()
       }else{
-        log$info(base::paste0("Successfully wrote CSD_USGS file: ", DirOutData,"/",outFileName))
-      }
+        # Write the dischargeRegressionUSGSPub data to a parquet file if it exists and has rows
+        if(base::exists("dischargeRegressionUSGSPub", inherits = FALSE) && base::nrow(dischargeRegressionUSGSPub) > 0){
+          write_dischargeRegressionUSGSPub <- try(NEONprocIS.base::def.wrte.parq(
+            data = dischargeRegressionUSGSPub,
+            NameFile = paste(DirOutData,
+                            "NEON.DOM.SITE.DP1.00133.001.csd_dischargeRegressionUSGS_pub.parquet",
+                            sep = "/")
+            ),silent=TRUE)
+          if(inherits(write_dischargeRegressionUSGSPub,"try-error")){
+            log$error(base::paste0("Failed to write dischargeRegressionUSGSPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_dischargeRegressionUSGS_pub.parquet"))
+          }else{
+            log$debug(base::paste0("Successfully wrote dischargeRegressionUSGSPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_dischargeRegressionUSGS_pub.parquet"))
+          }
+        }else{
+          log$debug(base::paste0("No dischargeRegressionUSGSPub data ending on ", startDate, ". Continuing."))
+        }
 
-      base::return()
-    }
+        #Generate the publication table format
+        continuousDischargeUSGS_names <- c("startDate",
+                                          "endDate",
+                                          "siteID",
+                                          "stationHorizontalID",
+                                          "namedLocation",
+                                          "usgsSiteNumber",                                         
+                                          "usgsDischargeRegID",
+                                          "usgsDischarge",
+                                          "regressionDerivedDischarge",
+                                          "withRegressionUncQLower2Std",
+                                          "withRegressionUncQUpper2Std",
+                                          "withRegressionUncQLower1Std",
+                                          "withRegressionUncQUpper1Std",
+                                          "usgsDownloadDate",
+                                          "usgsValueQualCode",
+                                          "dischargeFinalQF")
+        csd_continuousDischargeUSGS_pub <- base::data.frame(
+          base::matrix(data = NA,
+                ncol = base::length(continuousDischargeUSGS_names),
+                nrow = base::nrow(usgsData)))
+        base::names(csd_continuousDischargeUSGS_pub) <- continuousDischargeUSGS_names
+
+        #Populate the publication table with the metadata and USGS data
+        csd_continuousDischargeUSGS_pub$siteID <- siteID
+        csd_continuousDischargeUSGS_pub$stationHorizontalID <- qHOR
+        csd_continuousDischargeUSGS_pub$namedLocation <- siteID
+        csd_continuousDischargeUSGS_pub$usgsSiteNumber <- usgsSiteNumber
+        csd_continuousDischargeUSGS_pub$startDate <- base::as.POSIXct(
+          usgsData$time, 
+          tz = "UTC", 
+          format = isDateFormat)
+        csd_continuousDischargeUSGS_pub$endDate <- base::as.POSIXct(
+          usgsData$time,
+          tz = "UTC",
+          format = isDateFormat)
+        csd_continuousDischargeUSGS_pub$usgsDischarge <- usgsData$value*convCFStoLPS
+        csd_continuousDischargeUSGS_pub$usgsDownloadDate <- base::as.POSIXct(
+          downloadDate,
+          tz = "UTC",
+          format = isDateFormat)
+        csd_continuousDischargeUSGS_pub$usgsValueQualCode <- usgsData$qualifier
+
+        #Add regression ID to the publication table
+        csd_continuousDischargeUSGS_pub$usgsDischargeRegID <- regID
+
+        # Use the last regression for duplicate IDs, as in the original loop.
+        regOrder <- base::rev(base::seq_len(base::nrow(dischargeRegressionUSGS)))
+        regMatches <- base::match(
+          csd_continuousDischargeUSGS_pub$usgsDischargeRegID,
+          dischargeRegressionUSGS$usgsDischargeRegID[regOrder]
+        )
+        matchedRows <- base::which(!base::is.na(regMatches))
+        matchedRegressions <- dischargeRegressionUSGS[
+          regOrder[regMatches[matchedRows]], , drop = FALSE
+        ]
+        logUSGSDischarge <- base::log10(csd_continuousDischargeUSGS_pub$usgsDischarge[matchedRows])
+        regSlope <- matchedRegressions$usgsDischargeRegSlope
+        regIntercept <- matchedRegressions$usgsDischargeRegIntercept
+        regSlopeSE <- matchedRegressions$usgsDischargeRegSlopeSE
+        regInterceptSE <- matchedRegressions$usgsDischargeRegInterceptSE
+
+        csd_continuousDischargeUSGS_pub$regressionDerivedDischarge[matchedRows] <-
+          10^(logUSGSDischarge * regSlope + regIntercept)
+        csd_continuousDischargeUSGS_pub$withRegressionUncQLower2Std[matchedRows] <-
+          10^(logUSGSDischarge * (regSlope - 1.96 * regSlopeSE) + (regIntercept - 1.96 * regInterceptSE))
+        csd_continuousDischargeUSGS_pub$withRegressionUncQUpper2Std[matchedRows] <-
+          10^(logUSGSDischarge * (regSlope + 1.96 * regSlopeSE) + (regIntercept + 1.96 * regInterceptSE))
+        csd_continuousDischargeUSGS_pub$withRegressionUncQLower1Std[matchedRows] <-
+          10^(logUSGSDischarge * (regSlope - regSlopeSE) + (regIntercept - regInterceptSE))
+        csd_continuousDischargeUSGS_pub$withRegressionUncQUpper1Std[matchedRows] <-
+          10^(logUSGSDischarge * (regSlope + regSlopeSE) + (regIntercept + regInterceptSE))
+
+        #Assign final QF based only on null timestamps
+        csd_continuousDischargeUSGS_pub$dischargeFinalQF <- base::ifelse(base::is.na(csd_continuousDischargeUSGS_pub$usgsDischarge),1,0)
+
+        outFileName <- base::gsub("surfacewater-physical","l4discharge",uncorrectedFile)
+        outFileName <- base::gsub("EOS_1_min_001","CSD_USGS_100",outFileName)
+        write_CSD_USGS <- base::try(NEONprocIS.base::def.wrte.parq(
+          data = csd_continuousDischargeUSGS_pub,
+          NameFile = base::paste(DirOutData,
+                          outFileName,
+                          sep = "/"),
+          Schm = SchmUSGSOut
+          ),
+          silent=TRUE
+          )
+        if(base::inherits(write_CSD_USGS,"try-error")){
+          log$error(base::paste0("Failed to write CSD_USGS file: ", DirOutData,"/",outFileName))
+          base::stop(base::attr(write_CSD_USGS, "condition"))
+        }else{
+          log$info(base::paste0("Successfully wrote CSD_USGS file: ", DirOutData,"/",outFileName))
+        }
+
+        base::return()
+      }
+    }      
   }else{
     # Workflow for predicting corrected discharge ####
     if((length(EOS_1_min)>0 & length(CSD_15_min)>0)
