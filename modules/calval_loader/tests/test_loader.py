@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 # import xml.etree.ElementTree as ElementTree
 
 from calval_loader import load_all_calval_files
+from calval_loader.get_avro_schema_name import get_avro_schema_names
 from calval_loader.get_calibration_stream_name import get_calibration_stream_name
 
 
@@ -60,13 +61,13 @@ class LoadAllCalvalFilesTests(unittest.TestCase):
         'exo2algae',
     ]
 
-    def _run_loader_for_assets(self, assets, source_types, legacy_source_type='exo2', legacy_schema_name=None):
+    def _run_loader_for_assets(self, assets, source_types, schema_names=None):
         temporary_directory = tempfile.TemporaryDirectory()
         self.addCleanup(temporary_directory.cleanup)
         output_directory = Path(temporary_directory.name)
         input_paths = [Path(f'/fake/input/cal-{asset_id}.dat') for asset_id, _ in assets]
         blobs = {}
-        for asset_id, schema_name in assets:
+        for asset_id, _ in assets:
             filename = f'cal-{asset_id}.xml'
             blob = MagicMock()
             blob.download_as_bytes.return_value = (
@@ -75,36 +76,27 @@ class LoadAllCalvalFilesTests(unittest.TestCase):
             ).encode()
             blobs[filename] = blob
 
-        class FakeEnv:
-            def list(self, name, default=None):
-                return source_types
-
-            def str(self, name, default=None):
-                if name == 'CVAL_INGEST_BUCKET':
-                    return 'bucket'
-                if name == 'SOURCE_TYPE':
-                    return legacy_source_type
-                if name == 'SCHEMA_NAME':
-                    return legacy_schema_name or default
-                return default
-
-            def path(self, name):
-                return Path('/fake/input') if name == 'IN_PATH' else output_directory
-
-            def int(self, name):
-                return 2
+        environment = {
+            'CVAL_INGEST_BUCKET': 'bucket',
+            'IN_PATH': '/fake/input',
+            'OUT_PATH': str(output_directory),
+            'SOURCE_TYPE': ','.join(source_types),
+            'STARTING_PATH_INDEX': '2',
+        }
+        if schema_names is not None:
+            environment['SCHEMA_NAME'] = ','.join(schema_names)
 
         connector = MagicMock()
         with ExitStack() as stack:
-            stack.enter_context(patch.object(load_all_calval_files.environs, 'Env', return_value=FakeEnv()))
+            stack.enter_context(patch.dict(os.environ, environment, clear=True))
             storage_client = stack.enter_context(patch.object(load_all_calval_files.storage, 'Client'))
             stack.enter_context(patch.object(load_all_calval_files, 'read_from_mount'))
             stack.enter_context(patch.object(load_all_calval_files, 'DbConnector', return_value=connector))
             get_schema = stack.enter_context(patch.object(
                 load_all_calval_files,
-                'get_avro_schema_name',
+                'get_avro_schema_names',
                 side_effect=lambda connection, asset_id: next(
-                    schema_name for current_id, schema_name in assets if current_id == asset_id
+                    schema_names for current_id, schema_names in assets if current_id == asset_id
                 ),
             ))
             get_stream = stack.enter_context(patch.object(
@@ -120,20 +112,20 @@ class LoadAllCalvalFilesTests(unittest.TestCase):
         return output_directory, blobs, rglob, get_schema, get_stream
 
     def test_routes_seven_source_types_in_one_input_traversal(self):
-        assets = [(str(index), source_type) for index, source_type in enumerate(self.source_types, start=100)]
+        assets = [(str(index), [source_type]) for index, source_type in enumerate(self.source_types, start=100)]
 
         output_directory, blobs, rglob, get_schema, get_stream = self._run_loader_for_assets(assets, self.source_types)
 
         rglob.assert_called_once_with('*')
         self.assertEqual(get_schema.call_count, len(self.source_types))
         self.assertEqual(get_stream.call_count, len(self.source_types))
-        for (asset_id, source_type), blob in zip(assets, blobs.values()):
+        for (asset_id, (source_type,)), blob in zip(assets, blobs.values()):
             self.assertEqual(blob.download_as_bytes.call_count, 1)
             output_path = output_directory / source_type / asset_id / f'stream-{source_type}' / f'cal-{asset_id}.xml'
             self.assertTrue(output_path.is_file())
 
     def test_probe_schema_does_not_match_sonde_body_schema(self):
-        assets = [('201', 'exo2fdom')]
+        assets = [('201', ['exo2fdom'])]
 
         output_directory, _, _, _, get_stream = self._run_loader_for_assets(assets, ['exo2', 'exo2fdom'])
 
@@ -142,7 +134,7 @@ class LoadAllCalvalFilesTests(unittest.TestCase):
         self.assertFalse((output_directory / 'exo2').exists())
 
     def test_legacy_schema_routes_by_normalized_name_and_looks_up_raw_name(self):
-        assets = [('301', 'exoconductivity')]
+        assets = [('301', ['exoconductivity'])]
 
         output_directory, _, _, _, get_stream = self._run_loader_for_assets(assets, ['exo2conductivity'])
 
@@ -151,14 +143,64 @@ class LoadAllCalvalFilesTests(unittest.TestCase):
         self.assertTrue(output_path.is_file())
 
     def test_preserves_single_source_type_and_schema_override(self):
-        assets = [('101', 'custom-exo2-schema')]
+        assets = [('101', ['custom-exo2-schema'])]
 
         output_directory, _, _, _, _ = self._run_loader_for_assets(
             assets,
-            [],
-            legacy_source_type='exo2',
-            legacy_schema_name='custom-exo2-schema',
+            ['exo2'],
+            schema_names=['custom-exo2-schema'],
         )
 
         output_path = output_directory / 'exo2' / '101' / 'stream-custom-exo2-schema' / 'cal-101.xml'
         self.assertTrue(output_path.is_file())
+
+    def test_pairs_multiple_source_types_with_schema_names_by_position(self):
+        assets = [('101', ['first_raw']), ('102', ['second_raw'])]
+
+        output_directory, _, _, _, get_stream = self._run_loader_for_assets(
+            assets, ['first', 'second'], ['first_raw', 'second_raw']
+        )
+
+        self.assertEqual(get_stream.call_count, 2)
+        self.assertTrue((output_directory / 'first' / '101' / 'stream-first_raw' / 'cal-101.xml').is_file())
+        self.assertTrue((output_directory / 'second' / '102' / 'stream-second_raw' / 'cal-102.xml').is_file())
+
+    def test_rejects_mismatched_list_lengths(self):
+        with self.assertRaisesRegex(ValueError, 'same number of values'):
+            self._run_loader_for_assets([], ['first', 'second'], ['first_raw'])
+
+    def test_strips_list_whitespace_and_rejects_empty_entries(self):
+        output_directory, _, _, _, _ = self._run_loader_for_assets(
+            [('101', ['first_raw'])], [' first '], [' first_raw ']
+        )
+        self.assertTrue((output_directory / 'first' / '101' / 'stream-first_raw' / 'cal-101.xml').is_file())
+        with self.assertRaisesRegex(ValueError, 'non-empty values'):
+            self._run_loader_for_assets([], ['first', '  '])
+
+    def test_processes_all_matching_database_schema_names(self):
+        assets = [('401', ['unrelated', 'exo', 'exo2'])]
+
+        output_directory, _, _, _, get_stream = self._run_loader_for_assets(assets, ['exo2'])
+
+        self.assertEqual([call.args[1] for call in get_stream.call_args_list], ['exo', 'exo2'])
+        self.assertTrue((output_directory / 'exo2' / '401' / 'stream-exo' / 'cal-401.xml').is_file())
+        self.assertTrue((output_directory / 'exo2' / '401' / 'stream-exo2' / 'cal-401.xml').is_file())
+
+
+class GetAvroSchemaNamesTests(unittest.TestCase):
+    def test_returns_all_raw_schema_names_from_database(self):
+        connection = MagicMock()
+        cursor = connection.cursor.return_value
+        cursor.fetchall.return_value = [('pluvio_raw',), ('pluvio_raw_v2',)]
+
+        self.assertEqual(get_avro_schema_names(connection, 123), ['pluvio_raw', 'pluvio_raw_v2'])
+        cursor.execute.assert_called_once()
+        cursor.fetchall.assert_called_once_with()
+        cursor.close.assert_called_once_with()
+
+    def test_logs_when_no_schema_names_exist(self):
+        connection = MagicMock()
+        connection.cursor.return_value.fetchall.return_value = []
+
+        with self.assertLogs(level='ERROR'):
+            self.assertEqual(get_avro_schema_names(connection, 123), [])
