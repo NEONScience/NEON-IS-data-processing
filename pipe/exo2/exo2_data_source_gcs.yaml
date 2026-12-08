@@ -45,7 +45,7 @@ input:
   join:
   - pfs:
       name: import_trigger
-      repo: exo2_all_probes_cron_daily_and_date_control
+      repo: exo2_cron_daily_and_date_control
       # Glob must be daily
       glob: "/*/(*/*/*)"
       joinOn: $1

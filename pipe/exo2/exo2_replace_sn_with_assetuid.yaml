@@ -49,7 +49,7 @@ input:
         outer_join: false
     - pfs:
         name: DATE_CONTROL
-        repo: exo2_all_probes_cron_daily_and_date_control
+        repo: exo2_cron_daily_and_date_control
         glob: /(*)/(*)/(*)/(*) #sensor/year/month/day
         joinOn: $1/$2/$3/$4
         empty_files: true # Only paths are needed for the date intersection.

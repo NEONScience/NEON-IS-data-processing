@@ -74,7 +74,7 @@ input:
           empty_files: false # Make sure to use false if LINK_TYPE=COPY. Can also be set to false for LINK_TYPE=SYMLINK.
       - pfs:
           name: DATE_LIMITER_PATH
-          repo: exo2_all_probes_cron_daily_and_date_control
+          repo: exo2_cron_daily_and_date_control
           glob: /(*/*/*/*)
           joinOn: $1
           group_by: $1

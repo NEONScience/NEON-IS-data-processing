@@ -26,7 +26,7 @@ input:
       glob: /water-quality/*
   - pfs:
       name: FILE_YEAR
-      repo: exo2_all_probes_cron_daily_and_date_control
+      repo: exo2_cron_daily_and_date_control
       glob: /data_year_*.txt
 parallelism_spec:
   constant: 2

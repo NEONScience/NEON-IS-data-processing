@@ -142,7 +142,7 @@ input:
         empty_files: false
     - pfs:
         name: DATE_CONTROL
-        repo: exo2_all_probes_cron_daily_and_date_control
+        repo: exo2_cron_daily_and_date_control
         glob: /(*)/(*)/(*)/(*)
         joinOn: $1/$2/$3/$4
         empty_files: false
