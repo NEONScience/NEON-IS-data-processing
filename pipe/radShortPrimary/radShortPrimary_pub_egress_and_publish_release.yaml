@@ -41,7 +41,8 @@ transform:
       for DIR in $OUT_PATH_MDP/NEON.DOM.SITE*; do
         [[ "$DIR" =~ ^$OUT_PATH_MDP/(.*)$ ]]
         PRODUCT="${BASH_REMATCH[1]}"
-        for DIR_SUB in $DIR/MD*; do
+        for DIR_SUB in "$DIR"/MD*; do
+          [[ -d "$DIR_SUB" ]] || continue
           [[ "$DIR_SUB" =~ ^$DIR/(.*)$ ]]
           SITE="${BASH_REMATCH[1]}"
           BUCKET_NAME_MDP=""
