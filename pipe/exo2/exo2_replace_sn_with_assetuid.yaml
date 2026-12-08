@@ -13,22 +13,14 @@ transform:
     set -euo pipefail
     IFS=$'\n\t' 
 
-    # Refresh interim directories with each datum.
-    rm -rf "$OUT_PATH_REPLACE_SN"
-    mkdir -p "$OUT_PATH_REPLACE_SN"
-
     # The mapping root is shared; restrict lookup to this datum's sensor.
     sensor_date=${PACH_DATUM_DATA_PATH_JOIN_ON:?Missing sensor/date join key}
     export MAP_PATH="$MAP_PATH/${sensor_date%%/*}"
-    export OUT_PATH=$OUT_PATH_REPLACE_SN
     python3 -m replace_sn_with_assetuid.replace_sn_with_assetuid_main
-
-    # Materialize output so it does not link to interim files cleared by the next datum.
-    cp -rL "$OUT_PATH_REPLACE_SN/." /pfs/out
 
     EOF
   env:
-    OUT_PATH_REPLACE_SN: /tmp/sn_replaced
+    OUT_PATH: /pfs/out
     RELATIVE_PATH_INDEX: "3"
     LOG_LEVEL: INFO
 input:
@@ -61,13 +53,13 @@ resource_requests:
   memory: 1G
   cpu: 1.0
 resource_limits:
-  memory: 3G
-  cpu: 4.5
+  memory: 2G
+  cpu: 2
 sidecar_resource_requests:
-  memory: 3G
+  memory: 2G
   cpu: 0.6
 datum_set_spec:
-  number: 1
+  number: 10
 scheduling_spec:
   node_selector:
     cloud.google.com/compute-class: pach-pipeline-class
