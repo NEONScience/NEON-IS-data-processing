@@ -42,7 +42,7 @@ osPrefixDP1 <- 'NEON.DOM.SITE.DP1.00133.001.'
 osPrefixDP4 <- 'NEON.DOM.SITE.DP4.00133.001.'
 fileGaugeWcr <- paste0(osPrefixDP1, 'csd_gaugeWaterColumnRegression_pub.parquet')
 fileGaugePress <- paste0(osPrefixDP4, 'sdrc_gaugePressureRelationship_pub.parquet')
-fileGaugePressOut <- paste0(osPrefixDP1, 'csd_gaugePressureRelationship_pub.parquet')
+fileGaugePressOut <- paste0(osPrefixDP1, 'sdrc_gaugePressureRelationship_pub.parquet')
 fileBiasShift <- paste0(osPrefixDP1, 'csd_constantBiasShift_pub.parquet')
 fileGapFillReg <- paste0(osPrefixDP1, 'csd_gapFillingRegression_pub.parquet')
 fileGapMap <- paste0(osPrefixDP1, 'csd_dataGapToFillMethodMapping_pub.parquet')

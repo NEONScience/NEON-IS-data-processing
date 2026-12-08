@@ -244,13 +244,13 @@ wrap.discharge.predict <- function(DirIn,
       write_gaugePressureRelationshipPub <- try(NEONprocIS.base::def.wrte.parq(
         data = gaugePressureRelationshipPub,
         NameFile = paste(DirOutData,
-                        "NEON.DOM.SITE.DP1.00133.001.csd_gaugePressureRelationship_pub.parquet",
+                        "NEON.DOM.SITE.DP1.00133.001.sdrc_gaugePressureRelationship_pub.parquet",
                         sep = "/")
         ),silent=TRUE)
       if(inherits(write_gaugePressureRelationshipPub,"try-error")){
-        log$error(base::paste0("Failed to write gaugePressureRelationshipPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugePressureRelationship_pub.parquet"))
+        log$error(base::paste0("Failed to write gaugePressureRelationshipPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.sdrc_gaugePressureRelationship_pub.parquet"))
       }else{
-        log$debug(base::paste0("Successfully wrote gaugePressureRelationshipPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.csd_gaugePressureRelationship_pub.parquet"))
+        log$debug(base::paste0("Successfully wrote gaugePressureRelationshipPub file: ", DirOutData,"/NEON.DOM.SITE.DP1.00133.001.sdrc_gaugePressureRelationship_pub.parquet"))
       }
     }else{
       log$debug(base::paste0("No gaugePressureRelationshipPub data ending on ", startDate, ". Continuing."))
