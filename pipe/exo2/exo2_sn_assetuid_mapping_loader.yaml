@@ -42,9 +42,8 @@ transform:
     mount_path: /var/cds_secret
 input:
   pfs:
-    repo: exo2_ingest_days
-    glob: /tick/
-    branch: master
+    repo: waterQuality_cron_monthly_and_pub_control_tick
+    glob: /(*-*)-*
     empty_files: true
 autoscaling: true
 resource_requests:
