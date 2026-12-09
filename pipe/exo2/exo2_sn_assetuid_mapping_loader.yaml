@@ -4,7 +4,7 @@ pipeline:
 transform:
   image_pull_secrets:
   - battelleecology-quay-read-all-pull-secret
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-sn-asset-map:sha-6bd0dc3
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-sn-asset-map:sha-5e55c11
   cmd:
   - /bin/bash
   stdin:

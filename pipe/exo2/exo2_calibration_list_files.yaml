@@ -2,7 +2,7 @@
 pipeline:
   name: exo2_calibration_list_files
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-cval-loader:sha-a7aa84c
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-cval-loader:sha-7b3416a
   cmd: ["/bin/bash"]
   env:
     CVAL_INGEST_BUCKET: neon-cval
