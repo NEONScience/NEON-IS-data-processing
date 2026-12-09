@@ -13,6 +13,7 @@ transform:
     # Use bash-scrict mode. See http://redsymbol.net/articles/unofficial-bash-strict-mode/
     set -euo pipefail
     IFS=$'\n\t'
+    job_pids=()
 
     # Refresh interim directories with each datum (otherwise they persist and cause probs)
     rm -rf /tmp/pfs/padded_analyzer
@@ -20,7 +21,7 @@ transform:
     mkdir -p /tmp/pfs/padded_analyzer
 
     # Run first module - padded_timeseries_analyzer
-    export DATA_PATH=/pfs/DATA_PATH # The env var set by pachyderm is the last datum in the group. Need the base parent.
+    #export DATA_PATH=/pfs/DATA_PATH # The env var set by pachyderm is the last datum in the group. Need the base parent.
     python3 -m padded_timeseries_analyzer.padded_timeseries_analyzer.padded_timeseries_analyzer_main
 
     # Copy output to another interim folder to destroy links (cannot daisy chain links from pfs input to output)
@@ -29,7 +30,7 @@ transform:
 
     # Run second module - qaqc plausibility
     # Find all water-quality directories within the matched day structure
-    for sensor_dir in /pfs/DATA_PATH/*/*/*/water-quality_*/*; do
+    for sensor_dir in /tmp/pfs/padded_analyzerCopy/*/*/*/water-quality_*/*; do
       if [ -d "$sensor_dir" ]; then
         SENSOR_TYPE=$(basename "$sensor_dir")
         echo "Processing SENSOR_TYPE: $SENSOR_TYPE for $sensor_dir"
@@ -42,64 +43,72 @@ transform:
         # Run sensor types separately
         if [ $SENSOR_TYPE = 'exo2' ]
         then
+          echo "Expecting exo2. Running plausibility for $SENSOR_TYPE"
           Rscript ./flow.qaqc.plau.R \
-            DirIn=/tmp/pfs/padded_analyzerCopy \
+            DirIn="$sensor_dir" \
             DirOut=/pfs/out \
             DirErr=/pfs/out/errored_datums \
             "TermTest1=sensorDepth:null|gap|range(rmv)|persistence" \
-            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" 2>&1 | tee -a /tmp/r_output.log &
+            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2conductivity' ]
         then
           Rscript ./flow.qaqc.plau.R \
-            DirIn=/tmp/pfs/padded_analyzerCopy \
+            DirIn="$sensor_dir" \
             DirOut=/pfs/out \
             DirErr=/pfs/out/errored_datums \
             "TermTest1=specificConductance:null|gap|range(rmv)|persistence|step|spike" \
             "TermTest2=surfaceWaterTemperature:null|gap|range(rmv)|persistence|step|spike" \
-            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" 2>&1 | tee -a /tmp/r_output.log &
+            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2turbidity' ]
         then
           Rscript ./flow.qaqc.plau.R \
-            DirIn=/tmp/pfs/padded_analyzerCopy \
+            DirIn="$sensor_dir" \
             DirOut=/pfs/out \
             DirErr=/pfs/out/errored_datums \
             "TermTest1=turbidity:null|gap|range(rmv)|persistence|step|spike" \
-            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" 2>&1 | tee -a /tmp/r_output.log &
+            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2fdom' ]
         then
           Rscript ./flow.qaqc.plau.R \
-            DirIn=/tmp/pfs/padded_analyzerCopy \
+            DirIn="$sensor_dir" \
             DirOut=/pfs/out \
             DirErr=/pfs/out/errored_datums \
             "TermTest1=fDOM:null|gap|range(rmv)|persistence|step|spike" \
-            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" 2>&1 | tee -a /tmp/r_output.log &
+            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2phorp' ]
         then
           Rscript ./flow.qaqc.plau.R \
-            DirIn=/tmp/pfs/padded_analyzerCopy \
+            DirIn="$sensor_dir" \
             DirOut=/pfs/out \
             DirErr=/pfs/out/errored_datums \
             "TermTest1=pH:null|gap|range(rmv)|persistence|step|spike" \
-            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" 2>&1 | tee -a /tmp/r_output.log &
+            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2dissolvedoxygen' ]
         then
           Rscript ./flow.qaqc.plau.R \
-            DirIn=/tmp/pfs/padded_analyzerCopy \
+            DirIn="$sensor_dir" \
             DirOut=/pfs/out \
             DirErr=/pfs/out/errored_datums \
             "TermTest1=dissolvedOxygen:null|gap|range(rmv)|persistence|step|spike" \
             "TermTest2=dissolvedOxygenSaturation:null|gap|range(rmv)|persistence|step|spike" \
             "TermTest3=localDissolvedOxygenSat:null|gap|range(rmv)|persistence|step|spike" \
-            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" 2>&1 | tee -a /tmp/r_output.log &
+            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2algae' ]
         then
           Rscript ./flow.qaqc.plau.R \
-            DirIn=/tmp/pfs/padded_analyzerCopy \
+            DirIn="$sensor_dir" \
             DirOut=/pfs/out \
             DirErr=/pfs/out/errored_datums \
             "TermTest1=chlorophyll:null|gap|range(rmv)|persistence|step|spike" \
             "TermTest2=chlaRelativeFluorescence:null|gap|range(rmv)|persistence|step|spike" \
-            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" 2>&1 | tee -a /tmp/r_output.log &
+            "DirSubCopy=location|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
         else
           echo "WARNING - Sensor type $SENSOR_TYPE not recognized. Skipping..."
         fi
@@ -107,7 +116,16 @@ transform:
     done
     
     # Wait for all background R processes to complete
-    wait
+    failed=0
+    for job_pid in "${job_pids[@]}"; do
+      if ! wait "$job_pid"; then
+        failed=1
+      fi
+    done
+    if [ "$failed" -ne 0 ]; then
+      echo "ERROR - One or more plausibility jobs failed"
+      exit 1
+    fi
 
     EOF
   env:
@@ -117,26 +135,26 @@ transform:
     RELATIVE_PATH_INDEX: '3'
     ERR_PATH: /pfs/out/errored_datums
     # Environment variables for qaqc plausibility
-    PARALLELIZATION_INTERNAL: '4'
+    PARALLELIZATION_INTERNAL: '1' # Do not increase. Does nothing the way the bash code runs
 input:
   pfs:
     name: DATA_PATH
     repo: waterQuality_thresh_select_ts_pad
-    glob: /*/*/*/*/*
+    glob: /*/*/*
 parallelism_spec:
   constant: 16
 autoscaling: true
 resource_requests:
-  memory: 3G
-  cpu: 2.5
+  memory: 1G
+  cpu: 4.5
 resource_limits:
-  memory: 6G
-  cpu: 3
-sidecar_resource_requests:
   memory: 2G
-  cpu: 0.5
+  cpu: 6
+sidecar_resource_requests:
+  memory: 1G
+  cpu: 0.2
 datum_set_spec:
-  number: 20
+  number: 1
 scheduling_spec:
   node_selector:
     cloud.google.com/compute-class: pach-pipeline-class

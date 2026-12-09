@@ -20,27 +20,30 @@ transform:
 
     EOF
       
+  env:
+    LOG_LEVEL: INFO
+    PARALLELIZATION_INTERNAL: '1' 
 input:
   join:
   - pfs:
       name: DIR_IN
       repo: waterQuality_fdom_correct_group
-      glob: /(*)/(*)/(*)/(*)
+      glob: /(*)/(*)/(*)
       empty_files: false
 parallelism_spec:
   constant: 5
 autoscaling: true
 resource_requests:
   memory: 1.5G
-  cpu: 2.2
+  cpu: 1
 resource_limits:
   memory: 3G
-  cpu: 3.5
+  cpu: 2
 sidecar_resource_requests:
-  memory: 3G
+  memory: 1G
   cpu: 0.5
 datum_set_spec:
-  number: 500
+  number: 1
 scheduling_spec:
   node_selector:
     cloud.google.com/compute-class: pach-pipeline-class
