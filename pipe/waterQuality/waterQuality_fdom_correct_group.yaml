@@ -59,13 +59,13 @@ input:
   - pfs:
       name: PLAU_DATA
       repo: waterQuality_analyze_pad_and_qaqc_plau
-      glob: /(*)/(*)/(*)/
+      glob: /(*)/(*)/(*)
       joinOn: $1/$2/$3
       empty_files: false
   - pfs:
       name: GROUP_DATA
       repo: waterQuality_group_path
-      glob: /(*)/(*)/(*)/
+      glob: /(*)/(*)/(*)
       joinOn: $1/$2/$3
       empty_files: false
 parallelism_spec:
@@ -81,7 +81,7 @@ sidecar_resource_requests:
   memory: 3G
   cpu: 0.5
 datum_set_spec:
-  number: 500
+  number: 1
 scheduling_spec:
   node_selector:
     cloud.google.com/compute-class: pach-pipeline-class

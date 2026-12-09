@@ -30,13 +30,13 @@ parallelism_spec:
   constant: 5
 autoscaling: true
 resource_requests:
-  memory: 2G
-  cpu: 3.3
+  memory: 1G
+  cpu: 1
 resource_limits:
-  memory: 3G
-  cpu: 4.5
+  memory: 2G
+  cpu: 2
 sidecar_resource_requests:
-  memory: 3G
+  memory: 2G
   cpu: 0.5
 datum_set_spec:
   number: 1

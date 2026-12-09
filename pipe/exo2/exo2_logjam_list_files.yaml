@@ -2,7 +2,7 @@
 pipeline:
   name: exo2_logjam_list_files
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-logjam-loader:v2.0.0
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-logjam-loader:v2.1.0
   cmd: ["/bin/bash"]
   env:
     LOGJAM_INGEST_BUCKET: neon-nonprod-is-logjam-ingest
@@ -14,7 +14,7 @@ transform:
   - python3 -m logjam_loader.logjam_loader
 input:
   pfs:
-    repo: exo2_cron_daily_and_date_control_tick
+    repo: waterQuality_cron_monthly_and_pub_control_tick
     glob: /(*-*)-*
     empty_files: true
 autoscaling: true

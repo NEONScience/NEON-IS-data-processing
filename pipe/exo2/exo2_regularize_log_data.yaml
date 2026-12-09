@@ -31,10 +31,10 @@ parallelism_spec:
 autoscaling: true
 resource_requests:
   memory: 2G
-  cpu: 3.3
+  cpu: 1
 resource_limits:
   memory: 3G
-  cpu: 4.5
+  cpu: 2
 sidecar_resource_requests:
   memory: 3G
   cpu: 0.5
