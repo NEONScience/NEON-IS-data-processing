@@ -127,26 +127,25 @@ DirIn <-
   NEONprocIS.base::def.dir.in(DirBgn = Para$DirIn, 
                               nameDirSub = nameDirSub,
                               log = log)
-#Determine site from DirIn
-Site <- base::sub("^water-quality_([A-Z]+).*", "\\1", base::basename(DirIn))
-log$debug(base::paste0('Site determined from input directory: ', Site))
 
 # Read in the site list buoy JSON file
 SiteFileBuoyJson <- jsonlite::fromJSON(base::paste0(Para$SiteFileBuoy, collapse = ''))
-
-# Check if site is in the buoy site list
-if (Site %in% SiteFileBuoyJson$site) {
-  BuoySite <- TRUE
-} else {
-  BuoySite <- FALSE
-}
-
-
 
 # Process each datum path
 doParallel::registerDoParallel(numCoreUse)
 foreach::foreach(idxDirIn = DirIn) %dopar% {
   log$info(base::paste0('Processing path to datum: ', idxDirIn))
+
+  #Determine site from idxDirIn
+  Site <- base::sub("^water-quality_([A-Z]+).*", "\\1", base::basename(idxDirIn))
+  log$debug(base::paste0('Site determined from input directory: ', Site))  
+
+  # Check if site is in the buoy site list
+  if (Site %in% SiteFileBuoyJson$site) {
+    BuoySite <- TRUE
+  } else {
+    BuoySite <- FALSE
+  }
   
   # Run the wrapper function for each datum, with error routing
   tryCatch(
