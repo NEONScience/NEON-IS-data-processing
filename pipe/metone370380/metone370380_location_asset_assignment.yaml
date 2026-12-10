@@ -33,16 +33,16 @@ parallelism_spec:
   constant: 10
 autoscaling: true
 resource_requests:
-  memory: 450M
-  cpu: 1.4
+  memory: 600M
+  cpu: 1.5
 resource_limits:
-  memory: 800M
+  memory: 1G
   cpu: 2
 sidecar_resource_requests:
   memory: 1G
   cpu: 0.3
 datum_set_spec:
-  number: 5
+  number: 10
 scheduling_spec:
   node_selector:
     cloud.google.com/compute-class: pach-pipeline-class
