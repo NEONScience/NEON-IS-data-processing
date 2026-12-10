@@ -147,10 +147,8 @@ wrap.wq.fdom.corr <- function(DirIn,
   
   #Default expanded uncertainty to NA and spectrumCount to 0 until they can be calculated
   fdomData$fDOMExpUncert <- NA
-  #fdomData$spectrumCount <- 0 #This gets calculated by def.wq.abs.corr.R, if possible
   
   #Default temp and absorbance correction factors
-  #fdomData$surfaceWaterTemperature <- NA #This gets merged in from exo2conductivity data
   fdomData$tempFactor <- NA
   fdomData$pathlength <- NA
   fdomData$ucrt_pathlength <- NA
@@ -162,206 +160,215 @@ wrap.wq.fdom.corr <- function(DirIn,
   fdomData$uncrt_rho_fdom <- NA
   fdomData$ucrt_A_ex <- NA
   fdomData$ucrt_A_em <- NA
+  fdomData$spectrumCount <- 0
+  fdomData$fDOMAbsQF <- -1
   
   #Populate rawCalibratedfDOM
   fdomData$rawCalibratedfDOM <- fdomData$fDOM
-  
-  ##### Read in fDOM cal and uncertainty information #####
-  fdomCalGlob <- base::file.path(DirIn,"exo2fdom","*","calibration","*")
-  fdomCalPath <- base::Sys.glob(fdomCalGlob)
 
-  if(base::length(fdomCalPath)>=1){
-    log$debug("One or more fDOM cal file(s) found")
-    
-    #Pull fDOM A1 uncertainty, rho_fdom, and pathlength from the appropriate cal file
-    metaCal <- NEONprocIS.cal::def.cal.meta(fileCal = fdomCalPath,log = log)
-    # Determine the calibrations that apply for this day
-    calSlct <- NEONprocIS.cal::def.cal.slct(metaCal = metaCal,
-                                            TimeBgn = timeBgn,
-                                            TimeEnd = timeEnd,
-                                            log = log)
-    fileCalSlct <- base::setdiff(base::unique(calSlct$file), 'NA')
-    numFileCalSlct <- base::length(fileCalSlct)
+  #Are all fDOM values missing? 
+  if(all(is.na(fdomData$fDOM))){
+    log$info(base::paste0("All fDOM values are missing for: ",fdomDataGlob))
+  }else{
+    ##### Read in fDOM cal and uncertainty information #####
+    fdomCalGlob <- base::file.path(DirIn,"exo2fdom","*","calibration","*")
+    fdomCalPath <- base::Sys.glob(fdomCalGlob)
 
-    # Move on without applying corrections if there isn't a valid fDOM cal file
-    if(numFileCalSlct >= 1){
-      # Loop through the cal files to pull out the values we need
-      for(calIdx in calSlct$file[!is.na(calSlct$file)]){
-        calFilefdom <- NEONprocIS.cal::def.read.cal.xml(NameFile = base::Sys.glob(base::file.path(DirIn,"exo2fdom","*","calibration",calIdx)),Vrbs = FALSE)
-        #CVAL has only one rho_fdom value for all sensors and sites
-        fdomRangeToApplyCal <- which(fdomData$readout_time >= calSlct$timeBgn[calSlct$file==calIdx] & fdomData$readout_time < calSlct$timeEnd[calSlct$file==calIdx])
-        fdomData$uncrt_A1_fdom[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$ucrt$Value[gsub(" ","",calFilefdom$ucrt$Name) == fdomNameUncrt]))
-        fdomData$rho_fdom[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$cal$Value[gsub(" ","",calFilefdom$cal$Name) == rhoNamefdom]))
-        fdomData$uncrt_rho_fdom[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$ucrt$Value[gsub(" ","",calFilefdom$ucrt$Name) == tempCorrNameUncrt]))
-        fdomData$pathlength[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$cal$Value[gsub(" ","",calFilefdom$cal$Name) == pathNamefdom]))
-        fdomData$ucrt_pathlength[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$ucrt$Value[gsub(" ","",calFilefdom$ucrt$Name) == absCorrNameUncrt]))
+    if(base::length(fdomCalPath)>=1){
+      log$debug("One or more fDOM cal file(s) found")
+      
+      #Pull fDOM A1 uncertainty, rho_fdom, and pathlength from the appropriate cal file
+      metaCal <- NEONprocIS.cal::def.cal.meta(fileCal = fdomCalPath,log = log)
+      # Determine the calibrations that apply for this day
+      calSlct <- NEONprocIS.cal::def.cal.slct(metaCal = metaCal,
+                                              TimeBgn = timeBgn,
+                                              TimeEnd = timeEnd,
+                                              log = log)
+      fileCalSlct <- base::setdiff(base::unique(calSlct$file), 'NA')
+      numFileCalSlct <- base::length(fileCalSlct)
+
+      # Move on without applying corrections if there isn't a valid fDOM cal file
+      if(numFileCalSlct >= 1){
+        # Loop through the cal files to pull out the values we need
+        for(calIdx in calSlct$file[!is.na(calSlct$file)]){
+          calFilefdom <- NEONprocIS.cal::def.read.cal.xml(NameFile = base::Sys.glob(base::file.path(DirIn,"exo2fdom","*","calibration",calIdx)),Vrbs = FALSE)
+          #CVAL has only one rho_fdom value for all sensors and sites
+          fdomRangeToApplyCal <- which(fdomData$readout_time >= calSlct$timeBgn[calSlct$file==calIdx] & fdomData$readout_time < calSlct$timeEnd[calSlct$file==calIdx])
+          fdomData$uncrt_A1_fdom[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$ucrt$Value[gsub(" ","",calFilefdom$ucrt$Name) == fdomNameUncrt]))
+          fdomData$rho_fdom[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$cal$Value[gsub(" ","",calFilefdom$cal$Name) == rhoNamefdom]))
+          fdomData$uncrt_rho_fdom[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$ucrt$Value[gsub(" ","",calFilefdom$ucrt$Name) == tempCorrNameUncrt]))
+          fdomData$pathlength[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$cal$Value[gsub(" ","",calFilefdom$cal$Name) == pathNamefdom]))
+          fdomData$ucrt_pathlength[fdomRangeToApplyCal] <- try(base::as.numeric(calFilefdom$ucrt$Value[gsub(" ","",calFilefdom$ucrt$Name) == absCorrNameUncrt]))
+        }
+      }else{
+        log$error("Error: No fDOM cal file(s) found that match selected dates.")
+        applyAbsCorr <- FALSE
+        applyTempCorr <- FALSE
+        fdomData$spectrumCount <- 0
+        fdomData$fDOMAbsQF <- -1
       }
     }else{
-      log$error("Error: No fDOM cal file(s) found that match selected dates.")
+      log$info(base::paste0("Zero fDOM cal files found for: ",fdomDataGlob))
       applyAbsCorr <- FALSE
       applyTempCorr <- FALSE
       fdomData$spectrumCount <- 0
       fdomData$fDOMAbsQF <- -1
     }
-  }else{
-    log$error(base::paste0("Zero fDOM cal files found for: ",fdomDataGlob))
-    applyAbsCorr <- FALSE
-    applyTempCorr <- FALSE
-    fdomData$spectrumCount <- 0
-    fdomData$fDOMAbsQF <- -1
-  }
 
-  ##### Temperature Corrections #####
-  # Look for and read in exo2conductivity data
-  exo2conductivityDataGlob <- base::file.path(DirIn,"exo2conductivity","*","data","*")
-  exo2conductivityDataPath <- base::Sys.glob(exo2conductivityDataGlob)
-  
-  if(base::length(exo2conductivityDataPath)==1){
-    log$debug(base::paste0("One file found, reading in: ",exo2conductivityDataPath))
-    exo2conductivityData <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste0(exo2conductivityDataPath),log = log), silent = FALSE)
-  }else{
-    log$debug(base::paste0("Zero or more than one file found for: ",exo2conductivityDataGlob))
-    applyTempCorr <- FALSE
-    fdomData$fDOMTempQF <- 1
-  }
-  
-  if(applyTempCorr && base::class(exo2conductivityData) == 'try-error') {
-    # Generate error and stop execution
-    #log$error(base::paste0('File ', idxDirData, '/', fdomData, ' is unreadable.'))
-    log$warn(base::paste0('File: ', exo2conductivityData, ' is unreadable, temp corrections will not be applied.'))
-    applyTempCorr <- FALSE
-    fdomData$fDOMTempQF <- 1
-  }else if(applyTempCorr){
-    # Validate the data
-    valiData <-
-      NEONprocIS.base::def.validate.dataframe(
-        dfIn = exo2conductivityData,
-        TestNameCol = base::unique(c('readout_time', 'surfaceWaterTemperature')),
-        log = log
-      )
-    if (!valiData) {
+    ##### Temperature Corrections #####
+    # Look for and read in exo2conductivity data
+    exo2conductivityDataGlob <- base::file.path(DirIn,"exo2conductivity","*","data","*")
+    exo2conductivityDataPath <- base::Sys.glob(exo2conductivityDataGlob)
+    
+    if(base::length(exo2conductivityDataPath)==1){
+      log$debug(base::paste0("One file found, reading in: ",exo2conductivityDataPath))
+      exo2conductivityData <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste0(exo2conductivityDataPath),log = log), silent = FALSE)
+    }else{
+      log$debug(base::paste0("Zero or more than one file found for: ",exo2conductivityDataGlob))
       applyTempCorr <- FALSE
       fdomData$fDOMTempQF <- 1
     }
-  }
+    
+    if(applyTempCorr && base::class(exo2conductivityData) == 'try-error') {
+      # Generate error and stop execution
+      #log$error(base::paste0('File ', idxDirData, '/', fdomData, ' is unreadable.'))
+      log$warn(base::paste0('File: ', exo2conductivityData, ' is unreadable, temp corrections will not be applied.'))
+      applyTempCorr <- FALSE
+      fdomData$fDOMTempQF <- 1
+    }else if(applyTempCorr){
+      # Validate the data
+      valiData <-
+        NEONprocIS.base::def.validate.dataframe(
+          dfIn = exo2conductivityData,
+          TestNameCol = base::unique(c('readout_time', 'surfaceWaterTemperature')),
+          log = log
+        )
+      if (!valiData) {
+        applyTempCorr <- FALSE
+        fdomData$fDOMTempQF <- 1
+      }
+    }
 
-  # Only need to read in calibration information for temp corrections if we're able to do them
-  if(applyTempCorr){    
-    #Combine fdom and temp
-    #fdomData$readout_time_min <- base::format(fdomData$readout_time, format = timestampFormat)
-    #exo2conductivityData$readout_time_min <- base::format(exo2conductivityData$readout_time, format = timestampFormat)
-    fdomData <- base::merge(fdomData, exo2conductivityData, by = c("readout_time"), all.x = TRUE, suffixes = c(".fdom",".temp"))
-    
-    #Populate the fdom temperature QF values
-    fdomData$fDOMTempQF[!base::is.na(fdomData$surfaceWaterTemperature)] <- 0
-    fdomData$fDOMTempQF[base::is.na(fdomData$surfaceWaterTemperature)] <- 1
-    
-    #Determine fdom temperature correction factor
-    fdomData$tempFactor <- 1/(1+fdomData$rho_fdom*(fdomData$surfaceWaterTemperature-20))
-    
-    #Pull uncertainty information for temperature data
-    exo2conductivityUcrtGlob <- base::file.path(DirIn,"exo2conductivity","*","uncertainty_data","*")
-    exo2conductivityUcrtPath <- base::Sys.glob(exo2conductivityUcrtGlob)
-    
-    exo2conductivityUcrtData <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste0(exo2conductivityUcrtPath),log = log), silent = FALSE)
-    fdomData <- base::merge(fdomData, exo2conductivityUcrtData, by = c("readout_time"), all.x = TRUE, suffixes = c(".fdom",".tempUcrt"))
-  }
+    # Only need to read in calibration information for temp corrections if we're able to do them
+    if(applyTempCorr){    
+      #Combine fdom and temp
+      #fdomData$readout_time_min <- base::format(fdomData$readout_time, format = timestampFormat)
+      #exo2conductivityData$readout_time_min <- base::format(exo2conductivityData$readout_time, format = timestampFormat)
+      fdomData <- base::merge(fdomData, exo2conductivityData, by = c("readout_time"), all.x = TRUE, suffixes = c(".fdom",".temp"))
+      
+      #Populate the fdom temperature QF values
+      fdomData$fDOMTempQF[!base::is.na(fdomData$surfaceWaterTemperature)] <- 0
+      fdomData$fDOMTempQF[base::is.na(fdomData$surfaceWaterTemperature)] <- 1
+      
+      #Determine fdom temperature correction factor
+      fdomData$tempFactor <- 1/(1+fdomData$rho_fdom*(fdomData$surfaceWaterTemperature-20))
+      
+      #Pull uncertainty information for temperature data
+      exo2conductivityUcrtGlob <- base::file.path(DirIn,"exo2conductivity","*","uncertainty_data","*")
+      exo2conductivityUcrtPath <- base::Sys.glob(exo2conductivityUcrtGlob)
+      
+      exo2conductivityUcrtData <- base::try(NEONprocIS.base::def.read.parq(NameFile = base::paste0(exo2conductivityUcrtPath),log = log), silent = FALSE)
+      fdomData <- base::merge(fdomData, exo2conductivityUcrtData, by = c("readout_time"), all.x = TRUE, suffixes = c(".fdom",".tempUcrt"))
+    }
 
-  ##### Absorbance Correction #####
-  # Look for and read in sunav2 data
-  sunav2DataGlob <- base::file.path(DirIn,"*","sunav2","*","data","*")
-  sunav2DataPath <- base::Sys.glob(sunav2DataGlob)
-  
-  if(base::length(sunav2DataPath) >= 1){
-    log$debug(base::paste0(length(sunav2DataPath)," SUNA file(s) found, reading in: ", sunav2DataPath))
-  }else{
-    log$debug(base::paste0("Zero SUNA files found for: ",sunav2DataGlob))
-    applyAbsCorr <- FALSE
-    fdomData$fDOMAbsQF <- 1
-    fdomData$spectrumCount <- 0
-  }
-
-  #Only need to read in calibration information for abs corrections if we're able to do them
-  if(applyAbsCorr){
-    #Look for and read in sunav2 calibration data
-    sunav2CalDataGlob <- base::file.path(DirIn,"*","sunav2","*","calibration","*")
-    sunav2CalDataPath <- base::Sys.glob(sunav2CalDataGlob)
+    ##### Absorbance Correction #####
+    # Look for and read in sunav2 data
+    sunav2DataGlob <- base::file.path(DirIn,"*","sunav2","*","data","*")
+    sunav2DataPath <- base::Sys.glob(sunav2DataGlob)
     
-    if(base::length(sunav2CalDataPath) >= 1){
-      log$debug(base::paste0(length(sunav2CalDataPath)," SUNA calibration file(s) found, reading in: ", sunav2CalDataPath))
+    if(base::length(sunav2DataPath) >= 1){
+      log$debug(base::paste0(length(sunav2DataPath)," SUNA file(s) found, reading in: ", sunav2DataPath))
     }else{
-      log$debug(base::paste0("Zero SUNA calibration files found for: ",sunav2CalDataGlob))
+      log$debug(base::paste0("Zero SUNA files found for: ",sunav2DataGlob))
       applyAbsCorr <- FALSE
       fdomData$fDOMAbsQF <- 1
-    }
-    
-    #Determine fdom absorbance correction factor
-    absData <- try(def.wq.abs.corr(sunav2Filenames = sunav2DataPath, 
-                                                  sunav2CalFilenames = sunav2CalDataPath, 
-                                                  log = log),silent = FALSE)
-    
-    # Handle the error when absData is a try-error
-    if (base::class(absData) == 'try-error') {
-      log$debug(base::paste0('Could not perform absorbance correction.'))
-      fdomData$fDOMAbsQF <- 1
       fdomData$spectrumCount <- 0
-    }else{
-      #update readout time to floor minute
-      absData$readout_time <- base::as.POSIXct(base::floor(as.numeric(absData$readout_time) / 60) * 60, origin = "1970-01-01", tz = "UTC")
-      # Merge in abs data to the fdomData dataframe and calculate correction factors and flags
-      for(idxAbsData in absData$readout_time){
-        # idxAbsData <- absData$readout_time[1]
-        if(idxAbsData <= base::max(fdomData$readout_time)){
-          nextReadout <- base::min(absData$readout_time[absData$readout_time > idxAbsData])
-          fdomData$Abs_ex[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$Abs_ex[absData$readout_time == idxAbsData]
-          fdomData$Abs_em[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$Abs_em[absData$readout_time == idxAbsData]
-          fdomData$ucrt_A_ex[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$ucrt_A_ex[absData$readout_time == idxAbsData]
-          fdomData$ucrt_A_em[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$ucrt_A_em[absData$readout_time == idxAbsData]
-          fdomData$spectrumCount[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$spectrumCount[absData$readout_time == idxAbsData]
-          fdomData$fDOMAbsQF[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$fDOMAbsQF[absData$readout_time == idxAbsData]
-        }else{
-          break
-        }        
-      }      
+    }
+
+    #Only need to read in calibration information for abs corrections if we're able to do them
+    if(applyAbsCorr){
+      #Look for and read in sunav2 calibration data
+      sunav2CalDataGlob <- base::file.path(DirIn,"*","sunav2","*","calibration","*")
+      sunav2CalDataPath <- base::Sys.glob(sunav2CalDataGlob)
+      
+      if(base::length(sunav2CalDataPath) >= 1){
+        log$debug(base::paste0(length(sunav2CalDataPath)," SUNA calibration file(s) found, reading in: ", sunav2CalDataPath))
+      }else{
+        log$debug(base::paste0("Zero SUNA calibration files found for: ",sunav2CalDataGlob))
+        applyAbsCorr <- FALSE
+        fdomData$fDOMAbsQF <- 1
+      }
+      
       #Determine fdom absorbance correction factor
-      fdomData$absFactor <- 10^((fdomData$Abs_ex + fdomData$Abs_em) * fdomData$pathlength)
-    }    
+      absData <- try(def.wq.abs.corr(sunav2Filenames = sunav2DataPath, 
+                                                    sunav2CalFilenames = sunav2CalDataPath, 
+                                                    log = log),silent = FALSE)
+      
+      # Handle the error when absData is a try-error
+      if (base::class(absData) == 'try-error') {
+        log$debug(base::paste0('Could not perform absorbance correction.'))
+        fdomData$fDOMAbsQF <- 1
+        fdomData$spectrumCount <- 0
+      }else{
+        #update readout time to floor minute
+        absData$readout_time <- base::as.POSIXct(base::floor(as.numeric(absData$readout_time) / 60) * 60, origin = "1970-01-01", tz = "UTC")
+        # Merge in abs data to the fdomData dataframe and calculate correction factors and flags
+        for(idxAbsData in absData$readout_time){
+          # idxAbsData <- absData$readout_time[1]
+          if(idxAbsData <= base::max(fdomData$readout_time)){
+            nextReadout <- base::min(absData$readout_time[absData$readout_time > idxAbsData])
+            fdomData$Abs_ex[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$Abs_ex[absData$readout_time == idxAbsData]
+            fdomData$Abs_em[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$Abs_em[absData$readout_time == idxAbsData]
+            fdomData$ucrt_A_ex[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$ucrt_A_ex[absData$readout_time == idxAbsData]
+            fdomData$ucrt_A_em[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$ucrt_A_em[absData$readout_time == idxAbsData]
+            fdomData$spectrumCount[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$spectrumCount[absData$readout_time == idxAbsData]
+            fdomData$fDOMAbsQF[fdomData$readout_time >= idxAbsData & fdomData$readout_time < nextReadout] <- absData$fDOMAbsQF[absData$readout_time == idxAbsData]
+          }else{
+            break
+          }        
+        }      
+        #Determine fdom absorbance correction factor
+        fdomData$absFactor <- 10^((fdomData$Abs_ex + fdomData$Abs_em) * fdomData$pathlength)
+      }    
+    }
+
+    ##### Uncertainty Calculations #####
+    #Uncertainty when no corrections can be applied
+    noCorrIdx <- base::which(fdomData$fDOMTempQF != 0 & (fdomData$fDOMAbsQF == 1|fdomData$fDOMAbsQF == 3|fdomData$fDOMAbsQF == -1))
+    fdomData$fDOMExpUncert[noCorrIdx] <- 2 * fdomData$uncrt_A1_fdom[noCorrIdx] * fdomData$fDOM[noCorrIdx]
+    
+    #Uncertainty when temperature corrections, only, are applied
+    tempOnlyIdx <- base::which(fdomData$fDOMTempQF == 0 & (fdomData$fDOMAbsQF == 1|fdomData$fDOMAbsQF == 3|fdomData$fDOMAbsQF == -1))
+    #Calculate the fdom output with the factors that exist
+    fdomData$fDOM[tempOnlyIdx] <- fdomData$fDOM[tempOnlyIdx] * fdomData$tempFactor[tempOnlyIdx]
+    fdomData$fDOMExpUncert[tempOnlyIdx] <- 2 * sqrt((fdomData$uncrt_A1_fdom[tempOnlyIdx] * 1/(1+fdomData$rho_fdom[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20)) * fdomData$rawCalibratedfDOM[tempOnlyIdx])^2 + 
+                                                  (fdomData$surfaceWaterTemperature_ucrtComb[tempOnlyIdx] * fdomData$rawCalibratedfDOM[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20)/((1+fdomData$rho_fdom[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20))^2))^2 + 
+                                                  (fdomData$uncrt_rho_fdom[tempOnlyIdx] * fdomData$rawCalibratedfDOM[tempOnlyIdx]*fdomData$rho_fdom[tempOnlyIdx]/((1+fdomData$rho_fdom[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20))^2))^2)
+    
+    #Uncertainty when absorbance corrections, only, are applied
+    absOnlyIdx <- base::which(fdomData$fDOMTempQF != 0 & (fdomData$fDOMAbsQF == 0|fdomData$fDOMAbsQF == 2))
+    #Calculate the fdom output with the factors that exist
+    fdomData$fDOM[absOnlyIdx] <- fdomData$fDOM[absOnlyIdx] * fdomData$absFactor[absOnlyIdx]
+    fdomData$fDOMExpUncert[absOnlyIdx] <- 2 * sqrt((fdomData$uncrt_A1_fdom[absOnlyIdx] * 10^(fdomData$pathlength[absOnlyIdx]*(fdomData$Abs_ex[absOnlyIdx]+fdomData$Abs_em[absOnlyIdx])) * fdomData$rawCalibratedfDOM[absOnlyIdx])^2 +
+                                                (fdomData$ucrt_A_ex[absOnlyIdx] * fdomData$pathlength[absOnlyIdx] * fdomData$rawCalibratedfDOM[absOnlyIdx] * 10^(fdomData$pathlength[absOnlyIdx]*(fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx])))^2 + 
+                                                (fdomData$ucrt_A_em[absOnlyIdx] * fdomData$pathlength[absOnlyIdx] * fdomData$rawCalibratedfDOM[absOnlyIdx] * 10^(fdomData$pathlength[absOnlyIdx]*(fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx])))^2 +
+                                                (fdomData$ucrt_pathlength[absOnlyIdx] * fdomData$rawCalibratedfDOM[absOnlyIdx] * (fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx]) * 10 ^ (fdomData$pathlength[absOnlyIdx] * (fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx])))^2)
+    
+    #Uncertainty when both temperature and absorbance corrections are applied
+    tempAndAbsIdx <- base::which(fdomData$fDOMTempQF == 0 & (fdomData$fDOMAbsQF == 0|fdomData$fDOMAbsQF == 2))
+    fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$pathlength[tempAndAbsIdx] * base::log2(10) * (fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx])*10^(fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)-1)
+    #Calculate the fdom output with the factors that exist
+    fdomData$fDOM[tempAndAbsIdx] <- fdomData$fDOM[tempAndAbsIdx] * fdomData$tempFactor[tempAndAbsIdx] * fdomData$absFactor[tempAndAbsIdx]
+    fdomData$fDOMExpUncert[tempAndAbsIdx] <- 2 * sqrt((fdomData$uncrt_A1_fdom[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * 10^(fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx]+fdomData$Abs_em[tempAndAbsIdx]))/(1-fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)))^2 + 
+                                                    (fdomData$surfaceWaterTemperature_ucrtComb[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$rho_fdom[tempAndAbsIdx] * 10^(fdomData$pathlength[tempAndAbsIdx] * (fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/((fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)*fdomData$rho_fdom[tempAndAbsIdx] -1)^2)^2 + 
+                                                    (fdomData$uncrt_rho_fdom[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)*10^(fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(1-(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)*fdomData$rho_fdom[tempAndAbsIdx])^2)^2 + 
+                                                    (fdomData$ucrt_A_ex[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$pathlength[tempAndAbsIdx] * base::log2(10)  * (fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)-1))^2 + 
+                                                    (fdomData$ucrt_A_em[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$pathlength[tempAndAbsIdx] * base::log2(10)  * (fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)-1))^2 + 
+                                                    (fdomData$ucrt_pathlength[tempAndAbsIdx] * fdomData$fDOM[tempAndAbsIdx])^2)
+
   }
-
-  ##### Uncertainty Calculations #####
-  #Uncertainty when no corrections can be applied
-  noCorrIdx <- base::which(fdomData$fDOMTempQF != 0 & (fdomData$fDOMAbsQF == 1|fdomData$fDOMAbsQF == 3|fdomData$fDOMAbsQF == -1))
-  fdomData$fDOMExpUncert[noCorrIdx] <- 2 * fdomData$uncrt_A1_fdom[noCorrIdx] * fdomData$fDOM[noCorrIdx]
   
-  #Uncertainty when temperature corrections, only, are applied
-  tempOnlyIdx <- base::which(fdomData$fDOMTempQF == 0 & (fdomData$fDOMAbsQF == 1|fdomData$fDOMAbsQF == 3|fdomData$fDOMAbsQF == -1))
-  #Calculate the fdom output with the factors that exist
-  fdomData$fDOM[tempOnlyIdx] <- fdomData$fDOM[tempOnlyIdx] * fdomData$tempFactor[tempOnlyIdx]
-  fdomData$fDOMExpUncert[tempOnlyIdx] <- 2 * sqrt((fdomData$uncrt_A1_fdom[tempOnlyIdx] * 1/(1+fdomData$rho_fdom[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20)) * fdomData$rawCalibratedfDOM[tempOnlyIdx])^2 + 
-                                                (fdomData$surfaceWaterTemperature_ucrtComb[tempOnlyIdx] * fdomData$rawCalibratedfDOM[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20)/((1+fdomData$rho_fdom[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20))^2))^2 + 
-                                                (fdomData$uncrt_rho_fdom[tempOnlyIdx] * fdomData$rawCalibratedfDOM[tempOnlyIdx]*fdomData$rho_fdom[tempOnlyIdx]/((1+fdomData$rho_fdom[tempOnlyIdx]*(fdomData$surfaceWaterTemperature[tempOnlyIdx]-20))^2))^2)
-  
-  #Uncertainty when absorbance corrections, only, are applied
-  absOnlyIdx <- base::which(fdomData$fDOMTempQF != 0 & (fdomData$fDOMAbsQF == 0|fdomData$fDOMAbsQF == 2))
-  #Calculate the fdom output with the factors that exist
-  fdomData$fDOM[absOnlyIdx] <- fdomData$fDOM[absOnlyIdx] * fdomData$absFactor[absOnlyIdx]
-  fdomData$fDOMExpUncert[absOnlyIdx] <- 2 * sqrt((fdomData$uncrt_A1_fdom[absOnlyIdx] * 10^(fdomData$pathlength[absOnlyIdx]*(fdomData$Abs_ex[absOnlyIdx]+fdomData$Abs_em[absOnlyIdx])) * fdomData$rawCalibratedfDOM[absOnlyIdx])^2 +
-                                               (fdomData$ucrt_A_ex[absOnlyIdx] * fdomData$pathlength[absOnlyIdx] * fdomData$rawCalibratedfDOM[absOnlyIdx] * 10^(fdomData$pathlength[absOnlyIdx]*(fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx])))^2 + 
-                                               (fdomData$ucrt_A_em[absOnlyIdx] * fdomData$pathlength[absOnlyIdx] * fdomData$rawCalibratedfDOM[absOnlyIdx] * 10^(fdomData$pathlength[absOnlyIdx]*(fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx])))^2 +
-                                               (fdomData$ucrt_pathlength[absOnlyIdx] * fdomData$rawCalibratedfDOM[absOnlyIdx] * (fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx]) * 10 ^ (fdomData$pathlength[absOnlyIdx] * (fdomData$Abs_ex[absOnlyIdx] + fdomData$Abs_em[absOnlyIdx])))^2)
-  
-  #Uncertainty when both temperature and absorbance corrections are applied
-  tempAndAbsIdx <- base::which(fdomData$fDOMTempQF == 0 & (fdomData$fDOMAbsQF == 0|fdomData$fDOMAbsQF == 2))
-  fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$pathlength[tempAndAbsIdx] * base::log2(10) * (fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx])*10^(fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)-1)
-  #Calculate the fdom output with the factors that exist
-  fdomData$fDOM[tempAndAbsIdx] <- fdomData$fDOM[tempAndAbsIdx] * fdomData$tempFactor[tempAndAbsIdx] * fdomData$absFactor[tempAndAbsIdx]
-  fdomData$fDOMExpUncert[tempAndAbsIdx] <- 2 * sqrt((fdomData$uncrt_A1_fdom[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * 10^(fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx]+fdomData$Abs_em[tempAndAbsIdx]))/(1-fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)))^2 + 
-                                                  (fdomData$surfaceWaterTemperature_ucrtComb[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$rho_fdom[tempAndAbsIdx] * 10^(fdomData$pathlength[tempAndAbsIdx] * (fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/((fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)*fdomData$rho_fdom[tempAndAbsIdx] -1)^2)^2 + 
-                                                  (fdomData$uncrt_rho_fdom[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)*10^(fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(1-(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)*fdomData$rho_fdom[tempAndAbsIdx])^2)^2 + 
-                                                  (fdomData$ucrt_A_ex[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$pathlength[tempAndAbsIdx] * base::log2(10)  * (fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)-1))^2 + 
-                                                  (fdomData$ucrt_A_em[tempAndAbsIdx] * fdomData$rawCalibratedfDOM[tempAndAbsIdx] * fdomData$pathlength[tempAndAbsIdx] * base::log2(10)  * (fdomData$pathlength[tempAndAbsIdx]*(fdomData$Abs_ex[tempAndAbsIdx] + fdomData$Abs_em[tempAndAbsIdx]))/(fdomData$rho_fdom[tempAndAbsIdx]*(fdomData$surfaceWaterTemperature[tempAndAbsIdx]-20)-1))^2 + 
-                                                  (fdomData$ucrt_pathlength[tempAndAbsIdx] * fdomData$fDOM[tempAndAbsIdx])^2)
-
+   
   ##### Writing out data and flag files #####
     
   #Write data and uncertainty (which get stats)
