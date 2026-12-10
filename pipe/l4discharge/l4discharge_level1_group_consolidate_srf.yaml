@@ -166,13 +166,6 @@ transform:
             join_indices: [3,4,5,6]
             outer_join: True
         - path:
-            name: OS_DATA_PATH
-            # Filter for data directory
-            glob_pattern: /pfs/GROUP_PATH/*/*/*/*/data/*_pub*
-            # Join on Y/M/D/group ID 
-            join_indices: [3,4,5,6]
-            outer_join: True
-        - path:
             name: GROUP_PATH
             # Grab group information
             glob_pattern: /pfs/GROUP_PATH/*/*/*/*/group/**
@@ -271,7 +264,7 @@ input:
       empty_files: false # Make sure this is false for LINK_TYPE=COPY
   - pfs:
       name: GROUP_PATH
-      repo: l4discharge_csd_swe_os_group_and_parse
+      repo: l4discharge_os_parse
       glob: /(*/*/*)
       joinOn: $1
       outer_join: true 

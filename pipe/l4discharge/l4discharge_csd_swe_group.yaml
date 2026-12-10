@@ -1,7 +1,7 @@
 pipeline:
-  name: l4discharge_csd_swe_os_group_and_parse
+  name: l4discharge_csd_swe_group
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-discharge-parse-os-inputs:v2.0.0
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-discharge-parse-os-inputs:v2.0.1
   cmd:
   - sh
   - "-c"
@@ -20,16 +20,6 @@ transform:
 
     # Run first module - filter-joiner (using environment variables below as input parameters). Join CSD and SWE tables.
     python3 -m filter_joiner.filter_joiner_main
-
-    # Run second module - parse OS inputs for discharge data
-    for date_dir in /tmp/filterjoined/*/*/*; do
-      [[ -d "$date_dir" ]] || continue
-      Rscript ./flow.discharge.parse.os.inputs.R \
-        DirIn="$date_dir" \
-        DirInOS=/pfs/DIR_IN_OS \
-        DirOut=/pfs/out \
-        DirErr=/pfs/out/errored_datums
-    done
     
     EOF
   env:
@@ -53,7 +43,7 @@ transform:
             join_indices: [6]
             outer_join: true
         
-    OUT_PATH_1: /tmp/filterjoined # Transfered to OUT_PATH for the first module
+    OUT_PATH_1: /pfs/out # Transfered to OUT_PATH for the first module
     RELATIVE_PATH_INDEX: "3" # This is shared among the 2 filter joiners and consolidation module
     LINK_TYPE: COPY # options are COPY or SYMLINK. Use COPY for combined modules. Also shared with 2nd & 3rd modules 
     LOG_LEVEL: INFO # Shared among all modules
@@ -92,10 +82,6 @@ input:
             joinOn: $1
             group_by: $1
             empty_files: true
-  - pfs:
-      name: DIR_IN_OS
-      repo: l4discharge_os_table_loader
-      glob: /
 parallelism_spec:
   constant: 8
 autoscaling: true

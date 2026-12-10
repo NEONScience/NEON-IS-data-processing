@@ -15,7 +15,7 @@ transform:
     GROUP_PREFIX: conc-h2o-soil-salinity-split_
     LOG_LEVEL: INFO
     OUT_PATH: /pfs/out
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-srf-loader:v1.0.0
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-srf-loader:v1.1.0
   secrets:
   - name: pdr-secret
     mount_path: /var/db_secret

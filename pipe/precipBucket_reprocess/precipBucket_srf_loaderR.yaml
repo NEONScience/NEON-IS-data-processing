@@ -1,7 +1,7 @@
 pipeline:
   name: precipBucket_srf_loaderR
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-srf-loader:v1.0.0
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-srf-loader:v1.1.0
   cmd:
     - /bin/bash
   env:
