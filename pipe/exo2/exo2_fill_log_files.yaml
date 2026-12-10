@@ -89,15 +89,15 @@ input:
   - pfs:
       name: DIR_SCHEMA_DATA
       repo: exo2_avro_schemas
-      glob: /exo2/exo2_filled_schemas/data_schemas
+      glob: /exo2_combined/data_schemas
   - pfs:
       name: DIR_SCHEMA_FLAGS
       repo: exo2_avro_schemas
-      glob: /exo2/exo2_filled_schemas/flag_schemas
+      glob: /exo2_combined/flag_schemas
   - join:
     - pfs:
         name: DATA_PATH_LOG
-        repo: exo2_regularize_log_data
+        repo: exo2_logfile_sn_to_assetuid_and_rglr
         glob: /(*/*/*/*) #sensor/Y/M/D
         joinOn: $1
         empty_files: false # Make sure this is false for LINK_TYPE=COPY

@@ -3,7 +3,7 @@ pipeline:
   name: exo2_logfile_sn_to_assetuid_and_rglr
 transform:
   # image_pull_secrets: [battelleecology-quay-read-all-pull-secret]
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-gf-rglr:v1.2.2
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-gf-rglr:sha-1784c6e
   cmd:
   - sh
   - "-c"
@@ -30,7 +30,7 @@ transform:
       DirOut=/pfs/out \
       DirErr=/pfs/out/errored_datums \
       "DirRglr=data" \
-      FreqRglr=0.003333 \
+      FreqRglr=0.003333333 \
       MethRglr=CybiEc \
       WndwRglr=Lead \
       IdxWndw=IdxWndwMin \

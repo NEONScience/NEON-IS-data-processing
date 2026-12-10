@@ -1,8 +1,8 @@
 ---
 pipeline:
-  name: exo2_fill_date_gaps
+  name: exo2_fill_date_gaps_and_regularize
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-gap-fill-nonrglr:v1.2.0
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-gf-rglr:v1.3.0
   cmd:
   - sh
   - "-c"
@@ -12,8 +12,9 @@ transform:
     set -euo pipefail
     IFS=$'\n\t'
     
-    # Write to the mounted pipeline output so Pachyderm publishes the files.
-    mkdir -p "$OUT_PATH"
+    # Refresh interim directories with each datum (otherwise they persist and cause probs)
+    rm -rf $OUT_PATH
+    mkdir -p $OUT_PATH
 
     # Select templates for this datum's source type from the shared repository.
     if [ -n "${LOCATION_PATH:-}" ]; then
@@ -28,11 +29,26 @@ transform:
     # Run first module - date-gap-filler (using environment variables below as input parameters)
     python3 -m date_gap_filler.date_gap_filler_main
 
+    # Run second module - regularize
+    # Need to re-regularize the filled days, uncertainty_data, and flags
+    Rscript ./flow.rglr.R \
+      DirIn=/tmp/pfs/date_filled \
+      DirOut=/pfs/out \
+      DirErr=/pfs/out/errored_datums \
+      "DirRglr=data|uncertainty_data|flags" \
+      FreqRglr=0.003333333 \
+      MethRglr=CybiEc \
+      WndwRglr=Trlg \
+      IdxWndw=IdxWndwMin \
+      RptTimeWndw=FALSE \
+      DropNotNumc=TRUE \
+      "DirSubCopy=location|uncertainty_coef|calibration"
+
     EOF
   env:
     # Environment variables for date gap filler
     LOG_LEVEL: INFO
-    OUT_PATH: /pfs/out
+    OUT_PATH: /tmp/pfs/date_filled
     OUTPUT_DIRECTORIES: data,location,uncertainty_data,uncertainty_coef,flags,calibration
     DATA_SOURCE_TYPE_INDEX: '3'
     DATA_YEAR_INDEX: '4'
@@ -61,21 +77,21 @@ input:
     - pfs:
         name: DATA_PATH
         repo: exo2_location_group_and_restructure
-        glob: /(*/*/*/*)
+        glob: /(*/*/*/*) #sensortype/year/month/day
         group_by: $1
         empty_files: false # Make sure to use false if LINK_TYPE=COPY. Can also be set to false for LINK_TYPE=SYMLINK.
     - join:
       - pfs:
           name: LOCATION_PATH
           repo: exo2_location_active_dates_assignment
-          glob: /(*/*/*/*)
+          glob: /(*/*/*/*) #sensortype/year/month/day
           joinOn: $1
           group_by: $1
           empty_files: false # Make sure to use false if LINK_TYPE=COPY. Can also be set to false for LINK_TYPE=SYMLINK.
       - pfs:
           name: DATE_LIMITER_PATH
           repo: exo2_cron_daily_and_date_control
-          glob: /(*/*/*/*)
+          glob: /(*/*/*/*) #sensortype/year/month/day
           joinOn: $1
           group_by: $1
           empty_files: true # This can remain true even if LINK_TYPE=COPY
