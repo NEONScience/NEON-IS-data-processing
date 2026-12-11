@@ -10,8 +10,8 @@ transform:
     # kafka_start_date in the site-list file is the first full day from which data began streaming via Kafka
     # END_DATE can be set or unset (remove line entirely to unset). If unset, end date will be yesterday. 
     OUT_PATH: /pfs/out
-    START_DATE: "2025-09-02" # Inclusive
-    END_DATE: "2025-09-12" # Inclusive
+    START_DATE: "2026-11-01" # Inclusive
+    END_DATE: "2026-12-11" # Inclusive
     SOURCE_TYPE_1: exo2
     SOURCE_TYPE_2: exo2conductivity
     SOURCE_TYPE_3: exo2turbidity
