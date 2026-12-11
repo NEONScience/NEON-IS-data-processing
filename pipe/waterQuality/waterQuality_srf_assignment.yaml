@@ -32,9 +32,9 @@ parallelism_spec:
 autoscaling: true
 resource_requests:
   memory: 200M
-  cpu: 0.8
+  cpu: 0.2
 resource_limits:
-  memory: 800M
+  memory: 400M
   cpu: 1.5
 sidecar_resource_requests:
   memory: 1G

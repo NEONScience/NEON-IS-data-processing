@@ -28,7 +28,7 @@ input:
     empty_files: true
 autoscaling: true
 resource_requests:
-  memory: 32M
+  memory: 64M
   cpu: 0.05
 resource_limits:
   memory: 200M
