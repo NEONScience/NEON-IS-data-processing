@@ -33,7 +33,7 @@ parallelism_spec:
   constant: 4
 autoscaling: true
 resource_requests:
-  memory: 210M
+  memory: 300M
   cpu: 1.2
 resource_limits:
   memory: 500M

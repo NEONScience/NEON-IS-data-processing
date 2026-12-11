@@ -29,8 +29,8 @@ parallelism_spec:
   constant: 5
 autoscaling: true
 resource_requests:
-  memory: 200M
-  cpu: 0.8
+  memory: 300M
+  cpu: 1
 resource_limits:
   memory: 600M
   cpu: 1.5

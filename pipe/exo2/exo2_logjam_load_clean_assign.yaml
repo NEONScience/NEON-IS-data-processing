@@ -81,11 +81,11 @@ parallelism_spec:
   constant: 5
 autoscaling: true
 resource_requests:
-  memory: 2G
-  cpu: 3.3
+  memory: 1G
+  cpu: 1.5
 resource_limits:
-  memory: 3G
-  cpu: 4.5
+  memory: 2G
+  cpu: 3
 sidecar_resource_requests:
   memory: 4G
   cpu: 2

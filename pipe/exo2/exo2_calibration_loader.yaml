@@ -34,14 +34,14 @@ parallelism_spec:
   constant: 10
 autoscaling: true
 resource_requests:
-  memory: 5G
-  cpu: 2.5
+  memory: 1.5G
+  cpu: 0.5
 resource_limits:
-  memory: 6G
-  cpu: 4
+  memory: 3G
+  cpu: 1
 sidecar_resource_requests:
   memory: 3G
-  cpu: 0.3
+  cpu: 0.5
 datum_set_spec:
   number: 1
 scheduling_spec:
