@@ -10,10 +10,15 @@ transform:
     # kafka_start_date in the site-list file is the first full day from which data began streaming via Kafka
     # END_DATE can be set or unset (remove line entirely to unset). If unset, end date will be yesterday. 
     OUT_PATH: /pfs/out
-    START_DATE: "2025-08-04" # Inclusive
-    # END_DATE: "2025-03-30" # Inclusive
-    SOURCE_TYPE_REGULAR: "exo2"
-    SOURCE_TYPE_BUOY: "exo2_buoy"
+    START_DATE: "2026-11-01" # Inclusive
+    END_DATE: "2026-12-11" # Inclusive
+    SOURCE_TYPE_1: exo2
+    SOURCE_TYPE_2: exo2conductivity
+    SOURCE_TYPE_3: exo2turbidity
+    SOURCE_TYPE_4: exo2fdom
+    SOURCE_TYPE_5: exo2phorp
+    SOURCE_TYPE_6: exo2dissolvedoxygen
+    SOURCE_TYPE_7: exo2algae
   cmd: 
   - sh
   - "-c"
@@ -24,13 +29,73 @@ transform:
     set -euo pipefail
     IFS=$'\n\t'
 
-    # run cron for regular exo2 
-    export SOURCE_TYPE=$SOURCE_TYPE_REGULAR
+    # exo2 body
+    export SOURCE_TYPE=$SOURCE_TYPE_1
+    export SITE_FILE=$SITE_FILE_REGULAR
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # exo2conductivity
+    export SOURCE_TYPE=$SOURCE_TYPE_2
+    export SITE_FILE=$SITE_FILE_REGULAR
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # exo2turbidity
+    export SOURCE_TYPE=$SOURCE_TYPE_3
+    export SITE_FILE=$SITE_FILE_REGULAR
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # exo2fdom
+    export SOURCE_TYPE=$SOURCE_TYPE_4
+    export SITE_FILE=$SITE_FILE_REGULAR
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # exo2phorp
+    export SOURCE_TYPE=$SOURCE_TYPE_5
+    export SITE_FILE=$SITE_FILE_REGULAR
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # exo2dissolvedoxygen
+    export SOURCE_TYPE=$SOURCE_TYPE_6
+    export SITE_FILE=$SITE_FILE_REGULAR
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # exo2algae
+    export SOURCE_TYPE=$SOURCE_TYPE_7
     export SITE_FILE=$SITE_FILE_REGULAR
     python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
 
-    # run cron for buoy exo2 
-    export SOURCE_TYPE=$SOURCE_TYPE_BUOY
+    # buoy exo2 body
+    export SOURCE_TYPE=$SOURCE_TYPE_1
+    export SITE_FILE=$SITE_FILE_BUOY
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # buoy exo2conductivity
+    export SOURCE_TYPE=$SOURCE_TYPE_2
+    export SITE_FILE=$SITE_FILE_BUOY
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # buoy exo2turbidity
+    export SOURCE_TYPE=$SOURCE_TYPE_3
+    export SITE_FILE=$SITE_FILE_BUOY
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # buoy exo2fdom
+    export SOURCE_TYPE=$SOURCE_TYPE_4
+    export SITE_FILE=$SITE_FILE_BUOY
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # buoy exo2phorp
+    export SOURCE_TYPE=$SOURCE_TYPE_5
+    export SITE_FILE=$SITE_FILE_BUOY
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # buoy exo2dissolvedoxygen
+    export SOURCE_TYPE=$SOURCE_TYPE_6
+    export SITE_FILE=$SITE_FILE_BUOY
+    python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
+    
+    # buoy exo2algae
+    export SOURCE_TYPE=$SOURCE_TYPE_7
     export SITE_FILE=$SITE_FILE_BUOY
     python3 -m cron_daily_and_date_control.cron_daily_and_date_control_main
     
@@ -38,11 +103,20 @@ transform:
 input:
   cross:
   # This cron is the central driver for daily scheduled updates, such as data ingest and metadata loaders.
-  - cron:
-      name: tick
-      spec: "@never"
-      # spec: "0 0 * * *" # Run at 00:00 GMT
-      overwrite: true
+  # It merges the staging branch of the ingest_trigger into the master branch. There is a cron tick 
+  #   in that repo that this pipeline and the metadata loaders will use to trigger daily updates.
+  # The key functionality with merging the staging branch into master branch is that multiple commits
+  #   can be made to the ingest trigger(s) but processing is triggered only once per day.
+  - pfs:
+      name: ingest_trigger
+      repo: exo2_ingest_days
+      glob: "/"
+      empty_files: True
+      branch: master
+      trigger: 
+        #cronSpec: "@never"
+        cronSpec: "0 12 * * *" # Run at most every 12 hours (12 hours after an ingest trigger)
+        branch: "staging"
   - pfs:
       name: SITE_FILE_REGULAR
       repo: exo2_site_list
@@ -52,10 +126,10 @@ input:
       repo: exo2_site_list
       glob: /site-list-buoy.json
 resource_requests:
-  memory: 500M
+  memory: 100M
   cpu: 1
 resource_limits:
-  memory: 800M
+  memory: 300M
   cpu: 1.5
 sidecar_resource_requests:
   memory: 500M

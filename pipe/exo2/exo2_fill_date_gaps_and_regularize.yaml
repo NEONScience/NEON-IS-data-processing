@@ -1,0 +1,115 @@
+---
+pipeline:
+  name: exo2_fill_date_gaps_and_regularize
+transform:
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-gf-rglr:v1.3.0
+  cmd:
+  - sh
+  - "-c"
+  - |-
+    /bin/bash <<'EOF'
+    # Use bash-scrict mode. See http://redsymbol.net/articles/unofficial-bash-strict-mode/
+    set -euo pipefail
+    IFS=$'\n\t'
+    
+    # Refresh interim directories with each datum (otherwise they persist and cause probs)
+    rm -rf $OUT_PATH
+    mkdir -p $OUT_PATH
+
+    # Select templates for this datum's source type from the shared repository.
+    if [ -n "${LOCATION_PATH:-}" ]; then
+      source_type=$(printf '%s\n' "$LOCATION_PATH" | cut -d / -f 4)
+      export EMPTY_FILE_PATH="${EMPTY_FILE_PATH%/}/$source_type"
+      if [ ! -d "$EMPTY_FILE_PATH" ]; then
+        echo "Missing empty-file templates for $source_type: $EMPTY_FILE_PATH" >&2
+        exit 1
+      fi
+    fi
+    
+    # Run first module - date-gap-filler (using environment variables below as input parameters)
+    python3 -m date_gap_filler.date_gap_filler_main
+
+    # Run second module - regularize
+    # Need to re-regularize the filled days, uncertainty_data, and flags
+    Rscript ./flow.rglr.R \
+      DirIn=/tmp/pfs/date_filled \
+      DirOut=/pfs/out \
+      DirErr=/pfs/out/errored_datums \
+      "DirRglr=data|uncertainty_data|flags" \
+      FreqRglr=0.003333333 \
+      MethRglr=CybiEc \
+      WndwRglr=Trlg \
+      IdxWndw=IdxWndwMin \
+      RptTimeWndw=FALSE \
+      DropNotNumc=TRUE \
+      "DirSubCopy=location|uncertainty_coef|calibration"
+
+    EOF
+  env:
+    # Environment variables for date gap filler
+    LOG_LEVEL: INFO
+    OUT_PATH: /tmp/pfs/date_filled
+    OUTPUT_DIRECTORIES: data,location,uncertainty_data,uncertainty_coef,flags,calibration
+    DATA_SOURCE_TYPE_INDEX: '3'
+    DATA_YEAR_INDEX: '4'
+    DATA_MONTH_INDEX: '5'
+    DATA_DAY_INDEX: '6'
+    DATA_LOCATION_INDEX: '7'
+    DATA_TYPE_INDEX: '8'
+    LOCATION_SOURCE_TYPE_INDEX: '3'
+    LOCATION_YEAR_INDEX: '4'
+    LOCATION_MONTH_INDEX: '5'
+    LOCATION_DAY_INDEX: '6'
+    LOCATION_INDEX: '7'
+    EMPTY_FILE_TYPE_INDEX: '4'
+    LINK_TYPE: COPY # options are COPY or SYMLINK. Use COPY for combined modules.
+    # Environment variables for regularizer
+    PARALLELIZATION_INTERNAL: '3' # Parallelization within R. If increased, adjust resource requests appropriately.
+input:
+  cross:
+  - pfs:
+      name: EMPTY_FILE_PATH
+      repo: exo2_empty_files
+      # Mount all templates once; crossing individual directories duplicates each day.
+      glob: /
+      empty_files: false # Make sure to use false if LINK_TYPE=COPY. Can also be set to false for LINK_TYPE=SYMLINK.
+  - group:
+    - pfs:
+        name: DATA_PATH
+        repo: exo2_location_group_and_restructure
+        glob: /(*/*/*/*) #sensortype/year/month/day
+        group_by: $1
+        empty_files: false # Make sure to use false if LINK_TYPE=COPY. Can also be set to false for LINK_TYPE=SYMLINK.
+    - join:
+      - pfs:
+          name: LOCATION_PATH
+          repo: exo2_location_active_dates_assignment
+          glob: /(*/*/*/*) #sensortype/year/month/day
+          joinOn: $1
+          group_by: $1
+          empty_files: false # Make sure to use false if LINK_TYPE=COPY. Can also be set to false for LINK_TYPE=SYMLINK.
+      - pfs:
+          name: DATE_LIMITER_PATH
+          repo: exo2_cron_daily_and_date_control
+          glob: /(*/*/*/*) #sensortype/year/month/day
+          joinOn: $1
+          group_by: $1
+          empty_files: true # This can remain true even if LINK_TYPE=COPY
+  
+parallelism_spec:
+  constant: 5
+autoscaling: true
+resource_requests:
+  memory: 1.2G
+  cpu: 2.5
+resource_limits:
+  memory: 2G
+  cpu: 4.5
+sidecar_resource_requests:
+  memory: 3G
+  cpu: 0.7
+datum_set_spec:
+  number: 1
+scheduling_spec:
+  node_selector:
+    cloud.google.com/compute-class: pach-pipeline-class
