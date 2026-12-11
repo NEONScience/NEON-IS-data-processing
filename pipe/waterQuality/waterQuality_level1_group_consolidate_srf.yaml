@@ -170,7 +170,7 @@ input:
       empty_files: false # Make sure this is false for LINK_TYPE=COPY
   - pfs:
       name: STATISTICS_PATH_FDOM
-      repo: waterQuality_fdom_correct
+      repo: waterQuality_fdom_group_and_correct
       glob: /(*)/(*)/(*)
       joinOn: $1/$2/$3
       outer_join: true # Need outer join to pull in with or without SRFs

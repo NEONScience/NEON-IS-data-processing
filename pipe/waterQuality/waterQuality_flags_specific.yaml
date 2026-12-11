@@ -71,7 +71,7 @@ input:
   - join:
     - pfs:
         name: EXO2_DATA_FDOM
-        repo: waterQuality_fdom_correct
+        repo: waterQuality_fdom_group_and_correct
         glob: /(*)/(*)/(*)
         joinOn: $1/$2/$3
         empty_files: false

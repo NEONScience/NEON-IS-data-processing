@@ -50,8 +50,8 @@ input:
       - pfs:
           # Any/all repos in location focus name must be named LOCATION_FOCUS_PATH
           name: LOCATION_FOCUS_PATH
-          repo: exo2_fill_date_gaps
-          glob: /*/(*/*/*)
+          repo: exo2_fill_date_gaps_and_regularize
+          glob: /*/(*/*/*) #sensortype/year/month/day
           joinOn: $1
           group_by: $1
       - pfs:

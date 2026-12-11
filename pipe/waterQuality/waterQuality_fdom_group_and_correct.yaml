@@ -1,8 +1,8 @@
 ---
 pipeline:
-  name: waterQuality_fdom_correct_group
+  name: waterQuality_fdom_group_and_correct
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-waterquality-fdom-group-correct:sha-9428a68
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-waterquality-fdom-group-correct:sha-36cf646
   cmd:
   - sh
   - "-c"
@@ -11,12 +11,19 @@ transform:
     # Use bash-scrict mode. See http://redsymbol.net/articles/unofficial-bash-strict-mode/
     set -euo pipefail
     IFS=$'\n\t'
-    
-    # Set some environment variables for the first module
-    export OUT_PATH=$OUT_PATH_1
+
+     # Refresh interim directories with each datum (otherwise they persist and cause probs)
+    rm -rf $OUT_PATH
+    mkdir -p $OUT_PATH
 
     # Run first module - filter-joiner (using environment variables below as input parameters). Join select sonde and suna tables.
     python3 -m filter_joiner.filter_joiner_main
+
+    # Run second module - fdom corrector
+    Rscript ./flow.wq.fdom.corr.R \
+      DirIn=/tmp/filterjoined \
+      DirOut=/pfs/out \
+      DirErr=/pfs/out/errored_datums
 
     EOF
   env:
@@ -49,7 +56,7 @@ transform:
             join_indices: [3,4,5,6]
             empty_files: true          
             
-    OUT_PATH_1: /pfs/out #/tmp/filterjoined # Transfered to OUT_PATH for the first module
+    OUT_PATH: /tmp/filterjoined # Transfered to OUT_PATH for the first module
     RELATIVE_PATH_INDEX: "3" # Start from year to preserve Y/M/D structure
     LINK_TYPE: COPY # options are COPY or SYMLINK. Use COPY for combined modules. Also shared with 2nd & 3rd modules 
     LOG_LEVEL: INFO # Shared among all modules
