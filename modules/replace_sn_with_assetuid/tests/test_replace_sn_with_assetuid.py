@@ -13,9 +13,9 @@ log = get_logger()
 class LoadAssetuidTest(TestCase):
 
     def setUp(self):
-        self.data_path = Path('pfs/DATA_PATH')
-        self.map_path = Path('pfs/MAP_PATH')
-        self.out_path = Path('pfs/OUT_PATH')
+        fixture_root = Path(__file__).parent / 'pfs'
+        self.data_path = fixture_root / 'DATA_PATH'
+        self.map_path = fixture_root / 'MAP_PATH'
         self.relative_path_index: int = int('3')
         print(f'final oself.source_typeutput path is: {Path(self.out_path)}')
     #
