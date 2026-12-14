@@ -30,4 +30,5 @@ class LoadAssetuidTest(TestCase):
 
 
 if __name__ == '__main__':
-    unittest()
+    import unittest
+    unittest.main()
