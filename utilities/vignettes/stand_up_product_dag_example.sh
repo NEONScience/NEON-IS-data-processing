@@ -14,9 +14,7 @@ git_path_avro='/home/ncatolico/Git/NEON-IS-avro-schemas'
 git_path_avro_l0='/home/ncatolico/Git/neon-avro-schemas'
 pipe_list_prefix='pipe_list_'
 source_type='exo2'
-source_type='sunav2'
 product='waterQuality'
-product='nitrate'
 
 # Define paths based on base paths and product information above 
 spec_path_source_type=$git_path_pipelines/$source_type
