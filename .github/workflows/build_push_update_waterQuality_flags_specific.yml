@@ -22,7 +22,7 @@ env:
   REPO_NAME: neon-is-data-processing
   # IS module name
   MODULE_PATH: ./modules_combined/waterQuality_flags_specific
-  IMAGE_NAME: neon-is-waterQuality-flags-specific
+  IMAGE_NAME: neon-is-waterquality-flags-specific
 
 jobs:
   build-push-update:
