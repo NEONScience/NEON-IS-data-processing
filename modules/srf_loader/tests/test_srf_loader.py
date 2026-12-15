@@ -70,6 +70,33 @@ class SrfLoaderTest(DatabaseBackedTest):
             self.assertTrue(last_update_date == '2023-01-08T12:57:12Z')
             print(json.dumps(json_data, indent=2, sort_keys=False))
 
+    def test_srf_loader_omit_tmis(self):
+        group_name = 'test-group_1'
+
+        def make_srf(srf_id: int, tmi: str) -> Srf:
+            return Srf(group_name=group_name,
+                       id=srf_id,
+                       start_date='2022-11-07T11:56:11Z',
+                       end_date='2022-11-08T12:57:12Z',
+                       measurement_stream_name=f'NEON.D18.TOOK.DP4.00130.001.05130.150.100.{tmi}',
+                       srf_term_name='srfTermName',
+                       srf=1,
+                       user_comment='abc comments',
+                       create_date='2022-01-07T11:56:11Z',
+                       last_update_date='2023-01-08T12:57:12Z')
+
+        def get_srfs(group_prefix) -> Iterator[Srf]:
+            yield make_srf(1, '001')
+            yield make_srf(2, '002')
+            yield make_srf(3, '003')
+
+        srf_loader.load_srfs(out_path=self.out_path, get_srfs=get_srfs, group_prefix='test-',
+                             omit_tmis=['001', '3'])
+        file_path = Path(self.out_path, group_name, group_name + '_science_review_flags.json')
+        with open(file_path) as file:
+            srfs = json.load(file)['science_review_flags']
+        self.assertEqual([srf['id'] for srf in srfs], [2])
+
     @unittest.skip('Integration test skipped due to long process time.')
     def test_main(self):
         self.configure_mount()

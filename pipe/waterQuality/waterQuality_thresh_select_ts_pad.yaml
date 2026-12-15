@@ -1,0 +1,170 @@
+---
+pipeline:
+  name: waterQuality_thresh_select_ts_pad
+transform:
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-thsh-slct-ts-pad:v2.3.6
+  cmd:
+  - sh
+  - "-c"
+  - |-
+    /bin/bash <<'EOF'
+    # Use bash-scrict mode. See http://redsymbol.net/articles/unofficial-bash-strict-mode/
+    set -euo pipefail
+    IFS=$'\n\t'
+    job_pids=()
+    
+    # Refresh interim directories with each datum (otherwise they persist and cause probs)
+    rm -rf /tmp/threshold_select
+    rm -rf /tmp/threshold_selectCopy
+    mkdir -p /tmp/threshold_select
+    
+    # Run first module - threshold_select
+    # Find all water-quality directories within the matched day structure
+    for sensor_dir in $REPO_LOCATIONS/water-quality_*/*; do
+      if [ -d "$sensor_dir" ]; then
+        SENSOR_TYPE=$(basename "$sensor_dir")
+        echo "Processing SENSOR_TYPE: $SENSOR_TYPE for $sensor_dir"
+
+        # Limit concurrent jobs to match CPU request; start the next as soon as one finishes
+        while [ "$(jobs -rp | wc -l)" -ge 5 ]; do
+          wait -n || true # Exit codes are checked via job_pids below
+        done
+
+        # Run sensor types separately
+        if [ $SENSOR_TYPE = 'exo2' ]
+        then
+          echo "Expecting exo2. Running plausibility for $SENSOR_TYPE"
+          Rscript ./flow.thsh.slct.R \
+            DirIn="$sensor_dir" \
+            DirOut=/tmp/threshold_select \
+            DirErr=/pfs/out/errored_datums \
+            FileThsh=$FILE_THRESHOLDS \
+            "TermCtxt1=sensorDepth|water-quality" \
+            "DirSubCopy=location|data|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
+        elif [ $SENSOR_TYPE = 'exo2conductivity' ]
+        then
+          Rscript ./flow.thsh.slct.R \
+            DirIn="$sensor_dir" \
+            DirOut=/tmp/threshold_select \
+            DirErr=/pfs/out/errored_datums \
+            FileThsh=$FILE_THRESHOLDS \
+            "TermCtxt1=specificConductance|water-quality" \
+            "TermCtxt2=surfaceWaterTemperature|water-quality" \
+            "DirSubCopy=location|data|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
+        elif [ $SENSOR_TYPE = 'exo2turbidity' ]
+        then
+          Rscript ./flow.thsh.slct.R \
+            DirIn="$sensor_dir" \
+            DirOut=/tmp/threshold_select \
+            DirErr=/pfs/out/errored_datums \
+            FileThsh=$FILE_THRESHOLDS \
+            "TermCtxt1=turbidity|water-quality" \
+            "DirSubCopy=location|data|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
+        elif [ $SENSOR_TYPE = 'exo2fdom' ]
+        then
+          Rscript ./flow.thsh.slct.R \
+            DirIn="$sensor_dir" \
+            DirOut=/tmp/threshold_select \
+            DirErr=/pfs/out/errored_datums \
+            FileThsh=$FILE_THRESHOLDS \
+            "TermCtxt1=fDOM|water-quality" \
+            "DirSubCopy=location|data|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
+        elif [ $SENSOR_TYPE = 'exo2phorp' ]
+        then
+          Rscript ./flow.thsh.slct.R \
+            DirIn="$sensor_dir" \
+            DirOut=/tmp/threshold_select \
+            DirErr=/pfs/out/errored_datums \
+            FileThsh=$FILE_THRESHOLDS \
+            "TermCtxt1=pH|water-quality" \
+            "DirSubCopy=location|data|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
+        elif [ $SENSOR_TYPE = 'exo2dissolvedoxygen' ]
+        then
+          Rscript ./flow.thsh.slct.R \
+            DirIn="$sensor_dir" \
+            DirOut=/tmp/threshold_select \
+            DirErr=/pfs/out/errored_datums \
+            FileThsh=$FILE_THRESHOLDS \
+            "TermCtxt1=dissolvedOxygen|water-quality" \
+            "TermCtxt2=dissolvedOxygenSaturation|water-quality" \
+            "TermCtxt3=localDissolvedOxygenSat|water-quality" \
+            "DirSubCopy=location|data|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
+        elif [ $SENSOR_TYPE = 'exo2algae' ]
+        then
+          Rscript ./flow.thsh.slct.R \
+            DirIn="$sensor_dir" \
+            DirOut=/tmp/threshold_select \
+            DirErr=/pfs/out/errored_datums \
+            FileThsh=$FILE_THRESHOLDS \
+            "TermCtxt1=chlorophyll|water-quality" \
+            "TermCtxt2=chlaRelativeFluorescence|water-quality" \
+            "DirSubCopy=location|data|flags|uncertainty_data|uncertainty_coef" &
+          job_pids+=("$!")
+        else
+          echo "WARNING - Sensor type $SENSOR_TYPE not recognized. Skipping..."
+        fi
+      fi
+    done
+
+    # Wait for all background R processes to complete
+    failed=0
+    for job_pid in "${job_pids[@]}"; do
+      if ! wait "$job_pid"; then
+        failed=1
+      fi
+    done
+    if [ "$failed" -ne 0 ]; then
+      echo "ERROR - One or more plausibility jobs failed"
+      exit 1
+    fi
+
+    # Copy output to another interim folder to destroy links (cannot daisy chain links from pfs input to output)
+    cp -rL /tmp/threshold_select /tmp/threshold_selectCopy || : # Allow to fail without exit code (happens if step above produced no output) 
+    rm -r -f /tmp/threshold_select 
+    
+    # Run second module - timeseries_padder
+    python3 -m timeseries_padder.timeseries_padder.variable_pad_main --yearindex 3 --monthindex 4 --dayindex 5 --locindex 8 --subdirindex 9
+    
+    EOF
+  env:
+    DATA_PATH: /tmp/threshold_selectCopy
+    OUT_PATH: /pfs/out
+    LOG_LEVEL: DEBUG
+    PAD_DIR: data
+    COPY_DIR: location,flags,uncertainty_data,uncertainty_coef # Can be multiple, separated by commas without spaces. Directories other than the pad directory and threshold directory to copy to the output (e.g. location,flags). Set to something like 'none' if none other are desired.
+    RELATIVE_PATH_INDEX: '3'
+    PARALLELIZATION_INTERNAL: '1' # For threshold select module. Parallelism is handled across sensor types instead.
+output_branch: master
+input:
+  cross:
+  - pfs:
+      name: REPO_LOCATIONS
+      repo: waterQuality_group_path
+      glob: /*/*/*
+  - pfs:
+      name: FILE_THRESHOLDS
+      repo: waterQuality_threshold
+      glob: /thresholds.json
+parallelism_spec:
+  constant: 5
+autoscaling: true
+resource_requests:
+  memory: 1G
+  cpu: 4.5
+resource_limits:
+  memory: 2G
+  cpu: 6
+sidecar_resource_requests:
+  memory: 1G
+  cpu: 0.3
+datum_set_spec:
+  number: 1
+scheduling_spec:
+  node_selector:
+    cloud.google.com/compute-class: pach-pipeline-class

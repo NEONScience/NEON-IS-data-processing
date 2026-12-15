@@ -19,12 +19,14 @@ def main() -> None:
     env = environs.Env()
     group_prefix: str = env.str('GROUP_PREFIX')
     out_path: Path = env.path('OUT_PATH')
+    omit_tmis: list = env.list('OMIT_TMI', [])
     log_level: str = env.log_level('LOG_LEVEL', 'INFO')
     log_config.configure(log_level)
     db_config = read_from_mount(Path('/var/db_secret'))
     with closing(DbConnector(db_config)) as connector:
         get_srfs_partial = partial(get_srf_loaders, connector=connector)
-        load_srfs(out_path=out_path, get_srfs=get_srfs_partial, group_prefix=group_prefix)
+        load_srfs(out_path=out_path, get_srfs=get_srfs_partial, group_prefix=group_prefix,
+                  omit_tmis=omit_tmis)
 
 
 if __name__ == "__main__":

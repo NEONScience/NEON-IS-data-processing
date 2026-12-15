@@ -1,10 +1,24 @@
 #!/usr/bin/env python3
 from contextlib import closing
-from typing import Optional
+from typing import List
 import logging
 
+SCHEMA_ALIASES = {
+    'exo': 'exo2',
+    'exoconductivity': 'exo2conductivity',
+    'exoturbidity': 'exo2turbidity',
+    'exofdom': 'exo2fdom',
+    'exophorp': 'exo2phorp',
+    'exodissolvedoxygen': 'exo2dissolvedoxygen',
+    'exoalgae': 'exo2algae',
+}
 
-def get_avro_schema_name(connection, asset_uid : int) -> Optional[list]:
+
+def normalize_avro_schema_name(schema_name: str) -> str:
+    return SCHEMA_ALIASES.get(schema_name, schema_name)
+
+
+def get_avro_schema_names(connection, asset_uid: int) -> List[str]:
 
     sql = '''
          select 
@@ -17,15 +31,16 @@ def get_avro_schema_name(connection, asset_uid : int) -> Optional[list]:
             ist.sensor_type_name = iad2.sensor_type_name 
         and 
             iaa2.asset_uid = %(asset_uid)s
+        and
+            ist.avro_schema_name is not null
     '''
     with closing(connection.cursor()) as cursor:
         #print('avro schema sql is', sql)
         cursor.execute(sql, dict(asset_uid=asset_uid))
-        row = cursor.fetchone()
-        if row is None:
+        rows = cursor.fetchall()
+        if not rows:
             logging.error(f'Avro schema name not found for asset id ID {asset_uid} .')
-            return None
-        avro_schema_name = row
-        #avro_schema_name = row[0]
-        #print(f'avro_schema_name: {avro_schema_name}')
-    return avro_schema_name
+            return []
+        avro_schema_names = [row[0] for row in rows]
+        print(f'asset_uid: {asset_uid}, avro_schema_names: {avro_schema_names}')
+    return avro_schema_names

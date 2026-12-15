@@ -1,0 +1,50 @@
+pipeline:
+  name: l4discharge_os_parse
+transform:
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-discharge-parse-os-inputs:v2.0.1
+  cmd:
+  - sh
+  - "-c"
+  - |-
+    /bin/bash <<'EOF'
+    # Use bash-scrict mode. See http://redsymbol.net/articles/unofficial-bash-strict-mode/
+    set -euo pipefail
+    IFS=$'\n\t'
+
+    # Run module - parse OS inputs for discharge data
+    Rscript ./flow.discharge.parse.os.inputs.R \
+      DirIn=$CSD_SWE_DATA \
+      DirInOS=$DIR_IN_OS \
+      DirOut=/pfs/out \
+      DirErr=/pfs/out/errored_datums
+    
+    EOF
+    
+input:
+  cross:
+  - pfs:
+      name: CSD_SWE_DATA
+      repo: l4discharge_csd_swe_group
+      glob: /(*/*/*)
+      empty_files: false # Make sure this is false for LINK_TYPE=COPY
+  - pfs:
+      name: DIR_IN_OS
+      repo: l4discharge_os_table_loader
+      glob: /
+parallelism_spec:
+  constant: 8
+autoscaling: true
+resource_requests:
+  memory: 3G
+  cpu: 3
+resource_limits:
+  memory: 5G
+  cpu: 5
+sidecar_resource_requests:
+  memory: 3G
+  cpu: 1
+datum_set_spec:
+  number: 1000
+scheduling_spec:
+  node_selector:
+    cloud.google.com/compute-class: pach-pipeline-class
