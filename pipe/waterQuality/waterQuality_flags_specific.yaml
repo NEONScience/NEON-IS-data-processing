@@ -2,7 +2,7 @@
 pipeline:
   name: waterQuality_flags_specific
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-waterquality-flags-specific:sha-1784c6e
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-waterquality-flags-specific:v1.0.0
   cmd:
   - sh
   - "-c"
