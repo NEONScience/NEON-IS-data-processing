@@ -2,7 +2,7 @@
 pipeline:
   name: waterQuality_fdom_group_and_correct
 transform:
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-waterquality-fdom-group-correct:sha-36cf646
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-waterquality-fdom-group-correct:v1.0.0
   cmd:
   - sh
   - "-c"
