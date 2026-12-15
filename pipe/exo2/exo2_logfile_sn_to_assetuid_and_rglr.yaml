@@ -3,7 +3,7 @@ pipeline:
   name: exo2_logfile_sn_to_assetuid_and_rglr
 transform:
   # image_pull_secrets: [battelleecology-quay-read-all-pull-secret]
-  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-gf-rglr:sha-1784c6e
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-gf-rglr:v1.4.0
   cmd:
   - sh
   - "-c"
