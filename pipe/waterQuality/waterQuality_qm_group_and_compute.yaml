@@ -36,8 +36,8 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistenceQF|exo2ZeroConductivityQF|sensorDepthValidCalQF" \
-            "GrpQfBeta1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistenceQF|exo2ZeroConductivityQF|sensorDepthValidCalQF" &
+            "GrpQfAlph1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistenceQF|exo2ZeroConductivityQF" \
+            "GrpQfBeta1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistenceQF|exo2ZeroConductivityQF" &
           job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2conductivity' ]
         then
@@ -49,8 +49,8 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=specificConductance:specificConductanceNullQF|specificConductanceGapQF|specificConductanceRangeQF|specificConductancePersistQF|specificConductanceStepQF|specificConductanceSpikeQF|specificConductanceValidCalQF|zeroConductivityQF" \
-            "GrpQfBeta1=specificConductance:specificConductanceNullQF|specificConductanceGapQF|specificConductanceRangeQF|specificConductancePersistQF|specificConductanceValidCalQF|zeroConductivityQF" \
+            "GrpQfAlph1=specificConductance:specificConductanceNullQF|specificConductanceGapQF|specificConductanceRangeQF|specificConductancePersistQF|specificConductanceStepQF|specificConductanceSpikeQF|zeroConductivityQF" \
+            "GrpQfBeta1=specificConductance:specificConductanceNullQF|specificConductanceGapQF|specificConductanceRangeQF|specificConductancePersistQF|zeroConductivityQF" \
             "GrpQfAlph2=waterTemp:waterTempNullQF|waterTempGapQF|waterTempRangeQF|waterTempPersistQF|waterTempStepQF|waterTempSpikeQF|zeroConductivityQF" \
             "GrpQfBeta2=waterTemp:waterTempNullQF|waterTempGapQF|waterTempRangeQF|waterTempPersistQF|zeroConductivityQF" &
           job_pids+=("$!")
@@ -64,8 +64,8 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=turbidity:turbidityNullQF|turbidityGapQF|turbidityRangeQF|turbidityPersistenceQF|turbidityStepQF|turbiditySpikeQF|turbidityZeroConductivityQF|turbidityValidCalQF" \
-            "GrpQfBeta1=turbidity:turbidityNullQF|turbidityGapQF|turbidityRangeQF|turbidityPersistenceQF|turbidityZeroConductivityQF|turbidityValidCalQF" &
+            "GrpQfAlph1=turbidity:turbidityNullQF|turbidityGapQF|turbidityRangeQF|turbidityPersistenceQF|turbidityStepQF|turbiditySpikeQF|turbidityZeroConductivityQF" \
+            "GrpQfBeta1=turbidity:turbidityNullQF|turbidityGapQF|turbidityRangeQF|turbidityPersistenceQF|turbidityZeroConductivityQF" &
           job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2phorp' ]
         then
@@ -77,8 +77,8 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=pH:pHNullQF|pHGapQF|pHRangeQF|pHPersistenceQF|pHStepQF|pHSpikeQF|pHZeroConductivityQF|pHValidCalQF" \
-            "GrpQfBeta1=pH:pHNullQF|pHGapQF|pHRangeQF|pHPersistenceQF|pHZeroConductivityQF|pHValidCalQF" &
+            "GrpQfAlph1=pH:pHNullQF|pHGapQF|pHRangeQF|pHPersistenceQF|pHStepQF|pHSpikeQF|pHZeroConductivityQF" \
+            "GrpQfBeta1=pH:pHNullQF|pHGapQF|pHRangeQF|pHPersistenceQF|pHZeroConductivityQF" &
           job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2dissolvedoxygen' ]
         then
@@ -90,12 +90,12 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=dissolvedOxygen:dissolvedOxygenNullQF|dissolvedOxygenGapQF|dissolvedOxygenRangeQF|dissolvedOxygenPersistenceQF|dissolvedOxygenStepQF|dissolvedOxygenSpikeQF|dissolvedOxygenZeroConductivityQF|dissolvedOxygenValidCalQF" \
-            "GrpQfBeta1=dissolvedOxygen:dissolvedOxygenNullQF|dissolvedOxygenGapQF|dissolvedOxygenRangeQF|dissolvedOxygenPersistenceQF|dissolvedOxygenZeroConductivityQF|dissolvedOxygenValidCalQF" \
-            "GrpQfAlph2=seaLevelDOSat:seaLevelDOSatNullQF|seaLevelDOSatGapQF|seaLevelDOSatRangeQF|seaLevelDOSatPersistQF|seaLevelDOSatStepQF|seaLevelDOSatSpikeQF|dissolvedOxygenZeroConductivityQF|seaLevelDOSatValidCalQF" \
-            "GrpQfBeta2=seaLevelDOSat:seaLevelDOSatNullQF|seaLevelDOSatGapQF|seaLevelDOSatRangeQF|seaLevelDOSatPersistQF|dissolvedOxygenZeroConductivityQF|seaLevelDOSatValidCalQF" \
-            "GrpQfAlph3=localDOSat:localDOSatNullQF|localDOSatGapQF|localDOSatRangeQF|localDOSatPersistQF|localDOSatStepQF|localDOSatSpikeQF|dissolvedOxygenZeroConductivityQF|localDOSatValidCalQF" \
-            "GrpQfBeta3=localDOSat:localDOSatNullQF|localDOSatGapQF|localDOSatRangeQF|localDOSatPersistQF|dissolvedOxygenZeroConductivityQF|localDOSatValidCalQF" &
+            "GrpQfAlph1=dissolvedOxygen:dissolvedOxygenNullQF|dissolvedOxygenGapQF|dissolvedOxygenRangeQF|dissolvedOxygenPersistenceQF|dissolvedOxygenStepQF|dissolvedOxygenSpikeQF|dissolvedOxygenZeroConductivityQF" \
+            "GrpQfBeta1=dissolvedOxygen:dissolvedOxygenNullQF|dissolvedOxygenGapQF|dissolvedOxygenRangeQF|dissolvedOxygenPersistenceQF|dissolvedOxygenZeroConductivityQF" \
+            "GrpQfAlph2=seaLevelDOSat:seaLevelDOSatNullQF|seaLevelDOSatGapQF|seaLevelDOSatRangeQF|seaLevelDOSatPersistQF|seaLevelDOSatStepQF|seaLevelDOSatSpikeQF|dissolvedOxygenZeroConductivityQF" \
+            "GrpQfBeta2=seaLevelDOSat:seaLevelDOSatNullQF|seaLevelDOSatGapQF|seaLevelDOSatRangeQF|seaLevelDOSatPersistQF|dissolvedOxygenZeroConductivityQF" \
+            "GrpQfAlph3=localDOSat:localDOSatNullQF|localDOSatGapQF|localDOSatRangeQF|localDOSatPersistQF|localDOSatStepQF|localDOSatSpikeQF|dissolvedOxygenZeroConductivityQF" \
+            "GrpQfBeta3=localDOSat:localDOSatNullQF|localDOSatGapQF|localDOSatRangeQF|localDOSatPersistQF|dissolvedOxygenZeroConductivityQF" &
           job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2algae' ]
         then
@@ -107,10 +107,10 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=chlorophyll:chlorophyllNullQF|chlorophyllGapQF|chlorophyllRangeQF|chlorophyllPersistenceQF|chlorophyllStepQF|chlorophyllSpikeQF|chlorophyllZeroConductivityQF|chlorophyllValidCalQF" \
-            "GrpQfBeta1=chlorophyll:chlorophyllNullQF|chlorophyllGapQF|chlorophyllRangeQF|chlorophyllPersistenceQF|chlorophyllStepQF|chlorophyllSpikeQF|chlorophyllZeroConductivityQF|chlorophyllValidCalQF" \
-            "GrpQfAlph2=chlaRelFluoro:chlaRelFluoroNullQF|chlaRelFluoroGapQF|chlaRelFluoroRangeQF|chlaRelFluoroPersistenceQF|chlaRelFluoroStepQF|chlaRelFluoroSpikeQF|chlorophyllZeroConductivityQF|chlaRelFluoroValidCalQF" \
-            "GrpQfBeta2=chlaRelFluoro:chlaRelFluoroNullQF|chlaRelFluoroGapQF|chlaRelFluoroRangeQF|chlaRelFluoroPersistenceQF|chlorophyllZeroConductivityQF|chlaRelFluoroValidCalQF" &
+            "GrpQfAlph1=chlorophyll:chlorophyllNullQF|chlorophyllGapQF|chlorophyllRangeQF|chlorophyllPersistenceQF|chlorophyllStepQF|chlorophyllSpikeQF|chlorophyllZeroConductivityQF" \
+            "GrpQfBeta1=chlorophyll:chlorophyllNullQF|chlorophyllGapQF|chlorophyllRangeQF|chlorophyllPersistenceQF|chlorophyllStepQF|chlorophyllSpikeQF|chlorophyllZeroConductivityQF" \
+            "GrpQfAlph2=chlaRelFluoro:chlaRelFluoroNullQF|chlaRelFluoroGapQF|chlaRelFluoroRangeQF|chlaRelFluoroPersistenceQF|chlaRelFluoroStepQF|chlaRelFluoroSpikeQF|chlorophyllZeroConductivityQF" \
+            "GrpQfBeta2=chlaRelFluoro:chlaRelFluoroNullQF|chlaRelFluoroGapQF|chlaRelFluoroRangeQF|chlaRelFluoroPersistenceQF|chlorophyllZeroConductivityQF" &
           job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2fdom' ]
         then
@@ -122,8 +122,8 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=fDOM:fDOMNullQF|fDOMGapQF|fDOMRangeQF|fDOMPersistenceQF|fDOMStepQF|fDOMSpikeQF|fDOMZeroConductivityQF|fDOMValidCalQF" \
-            "GrpQfBeta1=fDOM:fDOMNullQF|fDOMGapQF|fDOMRangeQF|fDOMPersistenceQF|fDOMZeroConductivityQF|fDOMValidCalQF" &
+            "GrpQfAlph1=fDOM:fDOMNullQF|fDOMGapQF|fDOMRangeQF|fDOMPersistenceQF|fDOMStepQF|fDOMSpikeQF|fDOMZeroConductivityQF" \
+            "GrpQfBeta1=fDOM:fDOMNullQF|fDOMGapQF|fDOMRangeQF|fDOMPersistenceQF|fDOMZeroConductivityQF" &
           job_pids+=("$!")
         else
           echo "WARNING - Sensor type $SENSOR_TYPE not recognized. Skipping..."

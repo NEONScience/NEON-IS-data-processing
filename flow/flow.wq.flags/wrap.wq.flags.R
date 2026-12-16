@@ -131,6 +131,9 @@ wrap.wq.flags <- function(DirIn,
   condData$zeroConductivityQF[!na_mask & condData$specificConductance <= 1] <- base::as.integer(1)
   condData$zeroConductivityQF[!na_mask & condData$specificConductance > 1] <- base::as.integer(0)
 
+  #case where specificConductance is NA, but conductance is available and less than 1
+  condData$zeroConductivityQF[na_mask & !is.na(condData$conductance) & condData$conductance <= 1] <- base::as.integer(1)
+
 
   # ========== Load reference buoy profiling data ==========
   if(BuoySite){
