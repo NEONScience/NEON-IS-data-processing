@@ -23,6 +23,11 @@ transform:
     month=${arr[4]}
     day=${arr[5]}
     
+    if [[ "$source_type" == "exo2algae" ]] && (( 10#$year * 10000 + 10#$month * 100 + 10#$day >= 20250806 )); then
+      echo "Skipping $source_type for $year-$month-$day: GCS extraction is disabled on or after 2025-08-06 pending fix to stream swap in kafka"
+      exit 0
+    fi
+
     echo "Extracting $year-$month-$day for $source_type from GCS"
     python3 -m l0_gcs_loader.l0_gcs_loader
 
