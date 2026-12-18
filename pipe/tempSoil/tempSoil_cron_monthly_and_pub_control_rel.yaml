@@ -10,8 +10,8 @@ transform:
   cmd: ["/bin/bash"]
   env:
     OUT_PATH: /pfs/out
-    START_MONTH: "2026-06"
-    END_MONTH: "2026-06"
+    START_MONTH: "2020-06"
+    END_MONTH: "2020-06"
   stdin:
   - "#!/bin/bash"
   - ./cron_monthly_and_pub_control/populate_pub_months.sh

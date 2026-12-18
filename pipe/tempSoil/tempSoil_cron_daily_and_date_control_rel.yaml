@@ -19,8 +19,8 @@ transform:
   cmd: ["/bin/bash"]
   env:
     OUT_PATH: /pfs/out
-    START_DATE: "2026-06-01"
-    END_DATE: "2026-06-30"
+    START_DATE: "2020-05-30"
+    END_DATE: "2020-07-01"
     SOURCE_TYPE: "prt"
   stdin:
   - "#!/bin/bash"
