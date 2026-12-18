@@ -15,10 +15,12 @@ transform:
     # Refresh interim directories with each datum (otherwise they persist and cause probs)
     rm -rf /tmp/interimA
     rm -rf /tmp/interimB
-    rm -rf /tmp/pfs/interimC
+    rm -rf /tmp/interimC
+    rm -rf /tmp/pfs/interimD
     mkdir /tmp/interimA
     mkdir /tmp/interimB
-    mkdir -p /tmp/pfs/interimC  
+    mkdir /tmp/interimC
+    mkdir -p /tmp/pfs/interimD  
     
     # Set some environment variables for the first module
     export OUT_PATH=$OUT_PATH_1
@@ -26,6 +28,11 @@ transform:
     # Run first module - filter-joiner (using environment variables below as input parameters)
     python3 -m filter_joiner.filter_joiner_main
     
+    # Run filter-joiner to bring in FDOM stats for groups that have them (groups without FDOM pass through)
+    export OUT_PATH=$OUT_PATH_1_FDOM
+    export CONFIG=$CONFIG_FDOM
+    python3 -m filter_joiner.filter_joiner_main
+
     # Set some environment variables for the second module
     export OUT_PATH=$OUT_PATH_2
     export CONFIG=$CONFIG2
@@ -33,8 +40,9 @@ transform:
     # Run second module - filter-joiner to bring in SRF (using environment variables below as input parameters)
     python3 -m filter_joiner.filter_joiner_main
 
-    # Clean up 1st interim directory (this is the only one we can clean up bc the rest use symlinks)
+    # Clean up 1st interim directories (the only ones we can clean up bc the rest use symlinks)
     rm -rf /tmp/interimA
+    rm -rf /tmp/interimB
 
     # Set some environment variables for the 3rd module
     export OUT_PATH=$OUT_PATH_3
@@ -47,7 +55,7 @@ transform:
     
     # Run fifth and final module - create pub tables and apply science review flags (if any)
     Rscript ./flow.pub.tabl.srf.R \
-      DirIn=/tmp/pfs/interimC \
+      DirIn=/tmp/pfs/interimD \
       DirOut=/pfs/out \
       DirErr=/pfs/out/errored_datums \
       "DirData=stats|quality_metrics" \
@@ -77,12 +85,6 @@ transform:
             # Join on Y/M/D/group ID 
             join_indices: [3,4,5,6]
         - path:
-            name: STATISTICS_PATH_FDOM
-            # Include only FDOM statistics, excluding flags.
-            glob_pattern: /pfs/STATISTICS_PATH_FDOM/*/*/*/*/exo2fdom/*/stats/**
-            # Join on Y/M/D/group ID 
-            join_indices: [3,4,5,6]
-        - path:
             name: GROUP_PATH
             # Grab group information
             glob_pattern: /pfs/GROUP_PATH/*/*/*/*/group/CFGLOC**
@@ -95,6 +97,26 @@ transform:
             # Join on Y/M/D/group ID 
             join_indices: [3,4,5,6]
     OUT_PATH_1: /tmp/interimA # Transfered to OUT_PATH for the first module
+
+  # Environment variables for the FDOM filter-joiner. Not every group has an FDOM sensor, so FDOM stats
+  # can't be part of the 1st filter-joiner (an inner join would drop non-FDOM groups). Pass through the
+  # 1st filter-joiner output with an outer join and add FDOM stats only where the group matches.
+    CONFIG_FDOM: |
+      ---
+      input_paths:
+        - path:
+            name: JOINED_PATH
+            glob_pattern: /tmp/interimA/*/*/*/*/**
+            # Join on Y/M/D/group ID
+            join_indices: [3,4,5,6]
+            outer_join: True
+        - path:
+            name: STATISTICS_PATH_FDOM
+            # Include only FDOM statistics, excluding flags.
+            glob_pattern: /pfs/STATISTICS_PATH_FDOM/*/*/*/*/exo2fdom/*/stats/**
+            # Join on Y/M/D/group ID
+            join_indices: [3,4,5,6]
+    OUT_PATH_1_FDOM: /tmp/interimB
     RELATIVE_PATH_INDEX: "3" # This is shared among the 2 filter joiners and consolidation module
     LINK_TYPE: COPY # options are COPY or SYMLINK. Use COPY for combined modules. Also shared with 2nd & 3rd modules 
     LOG_LEVEL: INFO # Shared among all modules
@@ -112,7 +134,7 @@ transform:
         - path:
             name: CONSOLIDATED_PATH
             # Filter for data directory
-            glob_pattern: /tmp/interimA/*/*/*/*/**
+            glob_pattern: /tmp/interimB/*/*/*/*/**
             # Join on group ID (already joined below by day)
             join_indices: [6]
             outer_join: True
@@ -122,11 +144,11 @@ transform:
             glob_pattern: /pfs/SRF_PATH/*/*/*/*/**
             # Join on group ID(already joined below by day)
             join_indices: [6]
-    OUT_PATH_2: /tmp/interimB # This will be transfered to OUT_PATH for the this module
+    OUT_PATH_2: /tmp/interimC # This will be transfered to OUT_PATH for the this module
 
   # Environment variables for level 1 consolidation
-    IN_PATH: /tmp/interimB
-    OUT_PATH_3: /tmp/pfs/interimC # This will be transfered to OUT_PATH for the second module
+    IN_PATH: /tmp/interimC
+    OUT_PATH_3: /tmp/pfs/interimD # This will be transfered to OUT_PATH for the second module
     GROUP_INDEX: "6" # path index of names of group-level metadata to include in the output
     GROUP_METADATA_INDEX: "7"
     GROUP_METADATA_NAMES: group,science_review_flags
