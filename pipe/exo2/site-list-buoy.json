@@ -16,6 +16,10 @@
 	"kafka_start_date" : "2024-08-11"
 	},
 	{
+	"site" : "LIRO",
+	"kafka_start_date" : "2024-07-20"
+	},
+	{
 	"site" : "PRLA",
 	"kafka_start_date" : "2024-08-10"
 	},
