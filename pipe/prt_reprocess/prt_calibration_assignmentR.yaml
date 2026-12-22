@@ -1,0 +1,50 @@
+---
+pipeline:
+  name: prt_calibration_assignmentR
+transform:
+  cmd: ["/bin/bash"]
+  stdin:
+  - "#!/bin/bash"
+  - export ERR_PATH="/pfs/out/errored_datums$FILE_YEAR"
+  - Rscript
+      ./flow.cal.asgn.R
+      DirIn=$DIR_IN
+      DirOut=/pfs/out
+      DirErr=$ERR_PATH
+      FileYear=$FILE_YEAR
+  image: us-central1-docker.pkg.dev/neon-shared-service/neonscience/neon-is-cal-asgn:v2.2.0
+  # image_pull_secrets:
+  # - battelleecology-quay-read-all-pull-secret
+  env:
+    LOG_LEVEL: INFO
+input:
+  cross:
+  - pfs:
+      name: DIR_IN
+      repo: prt_calibration_loaderR
+      glob: /prt/*
+  - pfs:
+      name: FILE_YEAR
+      repo: prt_cron_daily_and_date_controlR
+      glob: /data_year*.txt
+parallelism_spec:
+  constant: 10
+autoscaling: true
+resource_requests:
+  memory: 300M
+  cpu: 1.5
+  disk: 2G
+resource_limits:
+  memory: 1G
+  cpu: 2
+sidecar_resource_requests:
+  memory: 3G
+  cpu: 1
+sidecar_resource_limits:
+  memory: 4G
+  cpu: 1.2
+datum_set_spec:
+  number: 5
+scheduling_spec:
+  node_selector:
+    cloud.google.com/compute-class: pach-pipeline-class
