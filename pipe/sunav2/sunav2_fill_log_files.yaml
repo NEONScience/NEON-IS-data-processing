@@ -135,6 +135,7 @@ transform:
     OUT_PATH_LIMIT_LOGFILES: /tmp/log_limited 
     OUT_PATH_JOIN_SOURCES: /tmp/pfs/filter_joined # Note that R modules use "pfs" in the path structure to determine datums
     LOG_LEVEL: INFO
+    PARALLELIZATION_INTERNAL: '2' # Sensors within a datum processed in parallel by the R modules. Keep in line with cpu request.
     RELATIVE_PATH_INDEX: "3" # Must be consistent across inputs 
     LINK_TYPE: COPY # options are COPY or SYMLINK. MUST BE SIMLINK IF USING COMBINED MODULE.
 input:
@@ -177,14 +178,14 @@ input:
         empty_files: false # Make sure this is false for LINK_TYPE=COPY
         outer_join: true
 parallelism_spec:
-  constant: 5
+  constant: 10
 autoscaling: true
 resource_requests:
-  memory: 1.2G
-  cpu: 1.5
-resource_limits:
-  memory: 2G
+  memory: 1.5G
   cpu: 2
+resource_limits:
+  memory: 3G
+  cpu: 2.5
 sidecar_resource_requests:
   memory: 2G
   cpu: 0.5
