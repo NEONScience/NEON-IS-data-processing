@@ -1,4 +1,4 @@
 environs==6.0.0
 structlog==21.5.0
-requests==2.32.2
+requests==2.33.0
 PyYAML==6.0.2
