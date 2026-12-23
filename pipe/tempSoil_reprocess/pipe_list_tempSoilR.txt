@@ -1,0 +1,15 @@
+tempSoil_group_loaderR.yaml
+tempSoil_group_assignmentR.yaml
+tempSoil_group_pathR.yaml
+tempSoil_srf_loaderR.yaml
+tempSoil_srf_assignmentR.yaml
+tempSoil_thresholdR.yaml
+tempSoil_thresh_select_ts_padR.yaml
+tempSoil_analyze_pad_and_qaqc_plauR.yaml
+tempSoil_stats_group_and_computeR.yaml
+tempSoil_qm_group_and_computeR.yaml
+tempSoil_level1_group_consolidate_srfR.yaml
+tempSoil_cron_monthly_and_pub_controlR.yaml
+tempSoil_pub_groupR.yaml
+tempSoil_pub_format_and_packageR.yaml
+tempSoil_pub_egress_and_publishR.yaml
