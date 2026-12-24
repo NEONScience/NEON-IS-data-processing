@@ -44,6 +44,8 @@
 #'  Added floor date standardization to 4 second intervals for both wind and compass data.
 #' Nora Catolico (2026-09-07)
 #'  Added handling for duplicated readout times in both wind and compass data.
+#' Cove Sturtevant (2026-12-22)
+#'  Set wind direction to 0 during calm winds only when corrected wind dir is non-NA
 ##############################################################################################
 wrap.wind.buoy.compass.correction <- function(DirIn,
                                   DirOutBase,
@@ -324,7 +326,10 @@ wrap.wind.buoy.compass.correction <- function(DirIn,
 
   ###############
   #5. set to 0 when no wind
-  combined_data$direction_corrected[combined_data$speed_calibrated <= 0.5] <- 0
+  calmWind <- which(!is.na(combined_data$speed_calibrated) &
+                      combined_data$speed_calibrated <= 0.5 &
+                      !is.na(combined_data$direction_corrected))
+  combined_data$direction_corrected[calmWind] <- 0
   combined_data$buoyWindDirCalmWind <- -1
   combined_data$buoyWindDirCalmWind[combined_data$speed_calibrated <= 0.5] <- 1
   combined_data$buoyWindDirCalmWind[combined_data$speed_calibrated > 0.5] <- 0

@@ -342,3 +342,45 @@ test_that("DirSubCopy parameter handling", {
     unlink(testDirOut, recursive = TRUE)
   }
 })
+
+test_that("Calm wind preserves missing corrected direction when compass thresholds are absent", {
+
+  source('../../flow.wind.buoy.compass.correction/wrap.wind.buoy.compass.correction.R')
+  log <- NEONprocIS.base::def.log.init(Lvl = "debug")
+
+  workingDirPath <- getwd()
+  testDirInOrig <- file.path(workingDirPath, 'pfs/windBuoy_threshold_select/2025/12/17/wind-buoy_BARC103100')
+  testRoot <- tempfile("wind-buoy-compass-na-")
+  testDirIn <- file.path(testRoot, 'pfs/windBuoy_threshold_select_no_threshold/2025/12/17/wind-buoy_BARC103100')
+  testDirOut <- file.path(testRoot, 'out')
+  dir.create(dirname(testDirIn), recursive = TRUE)
+  on.exit(unlink(testRoot, recursive = TRUE), add = TRUE)
+  testthat::expect_true(file.copy(testDirInOrig, dirname(testDirIn), recursive = TRUE))
+
+  windDataFile <- base::list.files(file.path(testDirIn, 'rmyoung'), pattern = '\\.parquet$', recursive = TRUE, full.names = TRUE)
+  testthat::expect_length(windDataFile, 1)
+  windData <- NEONprocIS.base::def.read.parq(NameFile = windDataFile[1], log = log)
+  windData$speed_calibrated[1] <- 0.2
+  arrow::write_parquet(windData, windDataFile[1])
+
+  compassThresholdDir <- file.path(testDirIn, 'hmr3300/CFGLOC110692/threshold')
+  unlink(base::list.files(compassThresholdDir, full.names = TRUE))
+
+  wrap.wind.buoy.compass.correction(
+    DirIn = testDirIn,
+    DirOutBase = testDirOut,
+    SensWind = "rmyoung",
+    SensCompass = "hmr3300",
+    log = log
+  )
+
+  infoDirIn <- NEONprocIS.base::def.dir.splt.pach.time(testDirIn)
+  testDirOutPath <- base::paste0(testDirOut, infoDirIn$dirRepo)
+  dataFiles <- base::list.files(file.path(testDirOutPath, 'rmyoung'), pattern = '\\.parquet$', recursive = TRUE, full.names = TRUE)
+  dataFiles <- dataFiles[grepl('/data/', dataFiles)]
+  testthat::expect_length(dataFiles, 1)
+  outData <- NEONprocIS.base::def.read.parq(NameFile = dataFiles[1], log = log)
+
+  testthat::expect_equal(outData$speed_calibrated[1], 0.2)
+  testthat::expect_true(is.na(outData$direction_corrected[1]))
+})
