@@ -36,7 +36,7 @@ transform:
       DirOut=/pfs/out \
       DirErr=/pfs/out/errored_datums \
       "DirRglr=data|uncertainty_data|flags" \
-      FreqRglr=0.003333333 \
+      FreqRglr=0.0033333333333 \
       MethRglr=CybiEc \
       WndwRglr=Trlg \
       IdxWndw=IdxWndwMin \
