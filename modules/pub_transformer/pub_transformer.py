@@ -7,6 +7,7 @@ import fnmatch
 import math
 import csv
 import sys
+import re
 from pathlib import Path
 
 from structlog import get_logger
@@ -222,8 +223,22 @@ def write_manifest(output_path: str, has_data_by_file: dict, visibility_by_file:
 
 # Apply pub format to a column of a dataframe
 def format_column(dataframe: DataFrame, column: str, column_format: str):
-    if column_format == "yyyy-MM-dd'T'HH:mm:ss'Z'(floor)":
-        dataframe[column] = dataframe[column].dt.strftime('%Y-%m-%dT%H:%M:%SZ')
+    date_format = re.fullmatch(
+        r"yyyy-MM-dd'T'HH(?P<minutes>:mm(?P<seconds>:ss)?)?'Z'\((?P<method>floor|round)\)",
+        column_format,
+    )
+    if date_format:
+        if date_format.group('seconds'):
+            frequency, output_format = 's', '%Y-%m-%dT%H:%M:%SZ'
+        elif date_format.group('minutes'):
+            frequency, output_format = 'min', '%Y-%m-%dT%H:%MZ'
+        else:
+            frequency, output_format = 'h', '%Y-%m-%dT%HZ'
+        values = pd.to_datetime(dataframe[column], format='mixed', utc=True)
+        if date_format.group('method') == 'round':
+            values = values + pd.Timedelta(1, unit=frequency) / 2
+        dataframe[column] = values.dt.floor(frequency).dt.strftime(output_format)
+        return
 
     if fnmatch.fnmatch(column_format, "*.*(round)"):
         py_format = '{:.' + str(column_format.count('#')) + 'f}'

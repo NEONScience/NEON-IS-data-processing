@@ -25,7 +25,9 @@ def to_datetime(dt: str) -> datetime:
     :param dt: A formatted date and time string.
     :return: A datetime object representing the date.
     """
-    try:
-        return datetime.strptime(dt, get_format())
-    except:
-        return datetime.strptime(dt, get_format_daily())
+    for date_format in (get_format(), '%Y-%m-%dT%H:%MZ', '%Y-%m-%dT%HZ', get_format_daily()):
+        try:
+            return datetime.strptime(dt, date_format)
+        except ValueError:
+            continue
+    raise ValueError(f'Unsupported date format: {dt!r}')
