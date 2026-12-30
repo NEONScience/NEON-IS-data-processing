@@ -50,7 +50,8 @@
 #' the end time of the aggregation interval. If the data are instantaneous output, set NameVarTimeEnd to the same variable as 
 #' NameVarTimeBgn. If any part of the aggregation interval falls within the time range of the SRF, 
 #' the SRF will be applied. Note that the aggregation end time and SRF end time are exclusive, meaning they are not considered 
-#' part of the interval. Default is 'endDateTime'. 
+#' part of the interval. Identical data start and end times are treated as an instant, included at the SRF start
+#' and excluded at its end. Default is 'endDateTime'.
 #' 
 #' @param DirSubCopy (optional) Character vector. The names of additional subfolders at 
 #' the same level as the DirData folder(s) in the input path that are to be copied with a symbolic link to the 
