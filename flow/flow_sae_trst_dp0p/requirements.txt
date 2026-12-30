@@ -3,4 +3,4 @@ marshmallow==3.21.3
 structlog==22.1.0
 numpy==1.22.0
 pandas==1.5.1
-pyarrow==14.0.1
+pyarrow==26.0.1
