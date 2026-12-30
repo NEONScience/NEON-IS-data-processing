@@ -98,6 +98,33 @@ class PubTransformerTest(TestCase):
         self.assertEqual(self.data['mean'][2], 0.789)
         return
 
+    def test_format_datetime_precision_and_rounding(self):
+        cases = [
+            ("HH'Z'(floor)", '2019-01-03T23:40:00Z', '2019-01-03T23Z'),
+            ("HH'Z'(round)", '2019-01-03T23:40:00Z', '2019-01-04T00Z'),
+            ("HH:mm'Z'(floor)", '2019-01-03T23:59:30Z', '2019-01-03T23:59Z'),
+            ("HH:mm'Z'(round)", '2019-01-03T23:59:30Z', '2019-01-04T00:00Z'),
+            ("HH:mm'Z'(round)", '2019-01-03T23:59:29.999Z', '2019-01-03T23:59Z'),
+            ("HH:mm:ss'Z'(floor)", '2019-01-03T23:59:59.600Z', '2019-01-03T23:59:59Z'),
+            ("HH:mm:ss'Z'(round)", '2019-01-03T23:59:59.600Z', '2019-01-04T00:00:00Z'),
+        ]
+        for suffix, value, expected in cases:
+            with self.subTest(format=suffix):
+                data = pd.DataFrame({'endDate': [pd.Timestamp(value), pd.NaT]})
+                format_column(data, 'endDate', "yyyy-MM-dd'T'" + suffix)
+                self.assertEqual(data['endDate'][0], expected)
+                self.assertTrue(pd.isna(data['endDate'][1]))
+
+    def test_format_datetime_strings_as_utc(self):
+        data = pd.DataFrame({'endDate': ['2019-01-03T01:01:30+01:00']})
+        format_column(data, 'endDate', "yyyy-MM-dd'T'HH:mm'Z'(round)")
+        self.assertEqual(data['endDate'][0], '2019-01-03T00:02Z')
+
+    def test_format_datetime_rejects_invalid_values(self):
+        data = pd.DataFrame({'endDate': ['not a date']})
+        with self.assertRaises(ValueError):
+            format_column(data, 'endDate', "yyyy-MM-dd'T'HH:mm'Z'(round)")
+
     def test_transform(self):
         pub_transform(data_path=self.data_path,
                       out_path=self.out_path,

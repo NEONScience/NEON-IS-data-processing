@@ -76,6 +76,18 @@ class ReadmeFileTest(TestCase):
         assert datetime.strftime(start_time, '%Y-%m-%dT%H:%M:%SZ') == '2024-09-30T00:00:00Z'
         assert datetime.strftime(end_time, '%Y-%m-%dT%H:%M:%SZ') == '2024-09-30T00:00:00Z'
 
+    def test_get_time_span_minute_precision(self):
+        path = Path(self.in_path, 'minute_precision.csv')
+        self.fs.create_file(path, contents=(
+            'endDate,dischargeFinalQF\n'
+            '2024-08-15T00:00Z,0\n'
+            '2024-08-15T23:45Z,0\n'))
+
+        start_time, end_time = get_file_time_span(path, self.workbook, 'soilTemp')
+
+        assert start_time == datetime(2024, 8, 15, 0, 0)
+        assert end_time == datetime(2024, 8, 15, 23, 45)
+
     def test_get_time_span_returns_none_for_header_only_file(self):
         path = Path(self.in_path, 'header_only.csv')
         self.fs.create_file(path, contents='uid,startDate,endDate\n')
