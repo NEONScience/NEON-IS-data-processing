@@ -29,6 +29,12 @@
 #'   Row 8:  sensorStatus=0,    inletTemp=-2.0 -> sensorErrorQF=0,  heaterErrorQF=1
 #'   Row 9:  sensorStatus=0,    inletTemp=5.0  -> sensorErrorQF=0,  heaterErrorQF=0
 #'   Row 10: sensorStatus=0,    inletTemp=5.0  -> sensorErrorQF=0,  heaterErrorQF=0
+#'   Row 11: sensorStatus=0,    inletTemp=99.9, cell=-5 -> sensorErrorQF=0, heaterErrorQF=1  (failed heater, cold)
+#'   Row 12: sensorStatus=0,    inletTemp=99.9, cell=5  -> sensorErrorQF=0, heaterErrorQF=0  (failed heater, warm)
+#'   Row 13: sensorStatus=0,    inletTemp=99.9, cell=NA -> sensorErrorQF=0, heaterErrorQF=-1
+#'   Row 14: sensorStatus=0,    inletTemp=99.9, cell=1  -> sensorErrorQF=0, heaterErrorQF=0  (1 C is not below threshold)
+#'   Row 15: sensorStatus=0,    inletTemp=NA,   cell=5  -> sensorErrorQF=0, heaterErrorQF=0  (missing inlet, warm)
+#'   Row 16: sensorStatus=0,    inletTemp=NA,   cell=NA -> sensorErrorQF=0, heaterErrorQF=-1 (missing inlet, unknown cell)
 
 # changelog and author contributions / copyrights
 #   Teresa Burlingame (2026-05-08)
@@ -116,7 +122,7 @@ test_that("Unit test of wrap.precip.pluvio.flags.R", {
   testthat::expect_equal(qfOut$sensorErrorQF[7], 1L)
 
   # --------------------------------------------------------------------------------------------
-  # Test 11: heaterErrorQF is -1 when inletTemp is NA (row 2)
+  # Test 11: heaterErrorQF is -1 when inletTemp is NA and cell is cold (row 2)
   # --------------------------------------------------------------------------------------------
   testthat::expect_equal(qfOut$heaterErrorQF[2], -1L)
 
@@ -134,6 +140,21 @@ test_that("Unit test of wrap.precip.pluvio.flags.R", {
   # Test 14: heaterErrorQF is 1 when sensorStatus=0 but inletTemp<0 (row 8, inletTemp=-2)
   # --------------------------------------------------------------------------------------------
   testthat::expect_equal(qfOut$heaterErrorQF[8], 1L)
+
+  # --------------------------------------------------------------------------------------------
+  # Test 14b: Failed inlet temp (99.9) flags only when the cell temperature is below 1 C (rows 11-14)
+  # --------------------------------------------------------------------------------------------
+  testthat::expect_equal(qfOut$heaterErrorQF[11], 1L)
+  testthat::expect_equal(qfOut$heaterErrorQF[12], 0L)
+  testthat::expect_equal(qfOut$heaterErrorQF[13], -1L)
+  testthat::expect_equal(qfOut$heaterErrorQF[14], 0L)
+
+  # --------------------------------------------------------------------------------------------
+  # Test 14c: Missing inlet temp is -1 when cell is cold (row 2) or missing (row 16), 0 when cell is warm (row 15)
+  # --------------------------------------------------------------------------------------------
+  testthat::expect_equal(qfOut$heaterErrorQF[2], -1L)
+  testthat::expect_equal(qfOut$heaterErrorQF[15], 0L)
+  testthat::expect_equal(qfOut$heaterErrorQF[16], -1L)
 
   # --------------------------------------------------------------------------------------------
   # Test 15: Original flag columns are preserved in output (nullQF, rangeQF, gapQF)
