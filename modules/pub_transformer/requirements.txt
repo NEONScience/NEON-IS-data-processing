@@ -2,4 +2,4 @@ structlog==21.5.0
 environs==11.0.0
 marshmallow==3.21.3
 pandas==2.1.4
-pyarrow==14.0.1
+pyarrow==26.0.1
