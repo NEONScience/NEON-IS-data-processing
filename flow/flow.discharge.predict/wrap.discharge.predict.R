@@ -386,8 +386,8 @@ wrap.discharge.predict <- function(DirIn,
       
       # Average to 15 minute WCH data ####
       EOS_1_min_sum <- EOS_1_min%>%
-        dplyr::mutate(roundDate=lubridate::round_date(endDateTime,"15 mins"))%>%
-        dplyr::group_by(roundDate)%>%
+        dplyr::mutate(intervalStart=lubridate::floor_date(startDateTime,"15 mins"))%>%
+        dplyr::group_by(intervalStart)%>%
         dplyr::summarise(wchMean=mean(surfacewaterColumnHeight,
                                       na.rm=T),
                         wchNumPts=sum(!is.na(surfacewaterColumnHeight)),
@@ -405,8 +405,8 @@ wrap.discharge.predict <- function(DirIn,
                                       nrow=nrow(EOS_1_min_sum),
                                       ncol=length(colHeaders)))
       names(CSD_15_min) <- colHeaders
-      CSD_15_min$startDateTime <- EOS_1_min_sum$roundDate
-      CSD_15_min$endDateTime <- EOS_1_min_sum$roundDate+secIn15min
+      CSD_15_min$startDateTime <- EOS_1_min_sum$intervalStart
+      CSD_15_min$endDateTime <- EOS_1_min_sum$intervalStart+secIn15min
       CSD_15_min$stationHorizontalID <- qHOR
       
       # Non-NA EOS_1_min surfacewaterColumnHeight data?
@@ -473,8 +473,8 @@ wrap.discharge.predict <- function(DirIn,
           gaugePress_model <- lm(gaugeHeight~calcWaterColumnHeight,
                                 data=gaugePress)
           if(regAvailable){
-            xsub <- which(EOS_1_min_sum$roundDate>=currReg$regressionStartDate
-                          &EOS_1_min_sum$roundDate<=currReg$regressionEndDate)
+            xsub <- which(EOS_1_min_sum$intervalStart>=currReg$regressionStartDate
+                          &EOS_1_min_sum$intervalStart<=currReg$regressionEndDate)
           }else{
             xsub <- seq_len(nrow(EOS_1_min_sum))
           }
@@ -836,8 +836,8 @@ wrap.discharge.predict <- function(DirIn,
           # Need to remove any NAs introduced during regularization
           if(curveAvailable){
             actualDataIdx <- which(!is.na(EOS_1_min_sum$calcStage)
-                                  &EOS_1_min_sum$roundDate>=currCurve$curveStartDate
-                                  &EOS_1_min_sum$roundDate<=currCurve$curveEndDate)
+                                  &EOS_1_min_sum$intervalStart>=currCurve$curveStartDate
+                                  &EOS_1_min_sum$intervalStart<=currCurve$curveEndDate)
           }else{
             actualDataIdx <- which(!is.na(EOS_1_min_sum$calcStage))
           }
