@@ -25,7 +25,7 @@ transform:
   - python3 -m sn_assetuid_mapping_loader.sn_assetuid_mapping_loader
   env:
     OUTPUT_PATH: /pfs/out
-    REGION: cert
+    REGION: prod
     SOURCE_TYPE_1: exo2
     SOURCE_TYPE_2: exo2conductivity
     SOURCE_TYPE_3: exo2turbidity
