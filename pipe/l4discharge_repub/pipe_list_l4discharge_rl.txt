@@ -14,4 +14,3 @@ l4discharge_srf_assignment_rl.yaml
 l4discharge_level1_group_consolidate_srf_rl.yaml
 l4discharge_pub_group_rl.yaml
 l4discharge_pub_format_and_package_rl.yaml
-l4discharge_pub_egress_and_publish_rl.yaml
