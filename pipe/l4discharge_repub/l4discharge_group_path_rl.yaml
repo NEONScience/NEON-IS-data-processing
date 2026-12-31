@@ -38,7 +38,7 @@ input:
   - pfs:
       # Any/all repos in L1+ dependency group focus name must be named GROUP_FOCUS_PATH
       name: GROUP_FOCUS_PATH
-      repo: surfacewaterPhysical_level1_group_consolidate_srf_rl
+      repo: surfacewaterPhysical_level1_group_cons_srf_rl
       glob: /(*/*/*)
       joinOn: $1
 parallelism_spec:
