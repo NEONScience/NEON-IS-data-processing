@@ -15,8 +15,8 @@ transform:
   - python3 -m csd_loader.csd_loader
 input:
   pfs:
-    repo: troll_ingest_days
-    glob: /tick/
+    repo: surfacewaterPhysical_cron_monthly_and_pub_control_tick
+    glob: /(*-*)-*
     empty_files: true
 parallelism_spec:
   constant: 1
