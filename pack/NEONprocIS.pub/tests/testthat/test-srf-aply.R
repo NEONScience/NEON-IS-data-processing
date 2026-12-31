@@ -119,3 +119,42 @@ test_that("   Testing def.srf.aply.R, definition function. Apply science review 
             
             
           })
+
+test_that("instantaneous timestamps include the SRF start but not its end", {
+  start <- as.POSIXct("2024-09-01 00:00:00", tz = "UTC")
+  stream <- "NEON.D09.PRLA.DP1.20016.001.04114.130.100.030"
+  wildcardStream <- "NEON.DOM.SITE.DP1.20016.001.04114.HOR.VER.030"
+  srf <- data.frame(
+    measurement_stream_name = stream,
+    start_date = start,
+    end_date = start + 900,
+    srf = 2,
+    qfFinl = "finalQF"
+  )
+  pubWb <- data.frame(
+    fieldName = c("startDateTime", "endDateTime", "scienceQF", "finalQF", "value"),
+    DPNumber = c("", "", wildcardStream, "", ""),
+    redactionFlag = c("", "", "", "", wildcardStream)
+  )
+  data <- data.frame(
+    startDateTime = start + c(-1, 0, 1, 899, 900, 901, -60, 0, 899, 900, NA),
+    endDateTime = start + c(-1, 0, 1, 899, 900, 901, 0, 60, 901, 960, -1),
+    scienceQF = 0,
+    finalQF = 0,
+    value = 1
+  )
+
+  result <- NEONprocIS.pub::def.srf.aply(srf, data, pubWb)
+  flagged <- c(FALSE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE)
+  expect_equal(result$scienceQF, ifelse(flagged, 2, 0))
+  expect_equal(result$finalQF, as.numeric(flagged))
+  expect_equal(is.na(result$value), flagged)
+
+  instantaneous <- data[1:6, ]
+  result <- NEONprocIS.pub::def.srf.aply(
+    srf, instantaneous, pubWb, NameVarTimeEnd = "startDateTime"
+  )
+  expect_equal(result$scienceQF, ifelse(flagged[1:6], 2, 0))
+  expect_equal(result$finalQF, as.numeric(flagged[1:6]))
+  expect_equal(is.na(result$value), flagged[1:6])
+})

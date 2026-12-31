@@ -31,7 +31,8 @@ the start time of the aggregation interval. Default is 'startDateTime'.}
 the end time of the aggregation interval. If the data are instantaneous output, set NameVarTimeEnd to the same variable as 
 NameVarTimeBgn. If any part of the aggregation interval falls within the time range of the SRF, 
 the SRF will be applied. Note that the aggregation end time and SRF end time are exclusive, meaning they are not considered 
-part of the interval. Default is 'endDateTime'.}
+part of the interval. For identical data start and end times, the timestamp is treated as an instant:
+it is included at the SRF start and excluded at the SRF end. Default is 'endDateTime'.}
 
 \item{log}{A logger object as produced by NEONprocIS.base::def.log.init to produce structured log
 output. Defaults to NULL, in which the logger will be created and used within the function.}

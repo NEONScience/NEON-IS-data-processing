@@ -301,6 +301,33 @@ test_that("all-NA water column height yields flagged CSD output without running 
   testthat::expect_true(all(as.numeric(csdOut$waterColumnHeightNullFailQM) == 100))
 })
 
+test_that("a full day of 1-min data yields only that day's 15-min intervals", {
+  datum <- makeDatum('l4discharge_BLUE110100', '2024-09-01')
+  writeRequiredOsTables(datum$dirData)
+  fixtureBaM <- file.path('pfs/l4discharge_predictgroup/2024/09/01/l4discharge_BLUE110100/BaM_beta')
+  testthat::skip_if_not(dir.exists(fixtureBaM), 'BaM_beta fixture not available')
+  file.copy(fixtureBaM, datum$dirIn, recursive = TRUE)
+
+  times <- as.POSIXct('2024-09-01 00:00:00', tz = 'UTC') + 60 * (0:1439)
+  writeParq(data.frame(
+    startDateTime = times,
+    endDateTime = times + 60,
+    surfacewaterColumnHeight = NA_real_,
+    surfacewaterColumnNonSysUncert = NA_real_,
+    surfacewaterColumnHeightFinalQF = 1,
+    surfacewaterColumnHeightFinalQFSciRvw = 0
+  ), file.path(datum$dirIn, 'surfacewater-physical_BLUE110100', 'data',
+               'surfacewater-physical_BLUE110100_2024-09-01_EOS_1_min_001.parquet'))
+
+  runWrapper(datum)
+
+  csdOut <- readParq(file.path(datum$dirOutData,
+                               'l4discharge_BLUE110100_2024-09-01_CSD_15_min_015.parquet'))
+  expectedStarts <- as.POSIXct('2024-09-01 00:00:00', tz = 'UTC') + 900 * (0:95)
+  testthat::expect_equal(as.numeric(csdOut$startDateTime), as.numeric(expectedStarts))
+  testthat::expect_equal(as.numeric(csdOut$endDateTime), as.numeric(expectedStarts + 900))
+})
+
 # ---- TOMB USGS publication --------------------------------------------------
 
 test_that("TOMB USGS discharge is published with regression estimates", {
