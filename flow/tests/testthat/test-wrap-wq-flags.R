@@ -179,7 +179,7 @@ test_that("Unit test of wrap.wq.flags.R - Buoy site with profiling flags", {
     readout_time = as.POSIXct(c('2025-09-04 12:00:00', '2025-09-04 12:00:30', 
                                  '2025-09-04 12:01:00', '2025-09-04 12:01:30'), tz = 'UTC'),
     tempPlausibilityQF = c(0, 0, 0, 0),
-    Step = c(0, 1, 1, 0)  # Step = 1 at indices 2 and 3
+    Step = c(1, 1, 1, 0)  # Step = 1 at indices 1, 2 and 3
   )
   exo2FlagsFile <- file.path(testDirIn, 'exo2/CFGLOC123456/flags/exo2_CFGLOC123456_2025-09-04_flagsPlausibility.parquet')
   NEONprocIS.base::def.wrte.parq(data = exo2Flags, NameFile = exo2FlagsFile)
@@ -204,7 +204,7 @@ test_that("Unit test of wrap.wq.flags.R - Buoy site with profiling flags", {
   dirOutBase <- base::paste0(testDirOut, testDirRepo)
   dirOutExo2Flags <- file.path(dirOutBase, 'exo2/CFGLOC123456/flags')
 
-  exo2FlagFiles <- list.files(dirOutExo2Flags, pattern = '_flagsPlausibility_', full.names = TRUE)
+  exo2FlagFiles <- list.files(dirOutExo2Flags, pattern = '_flagsCombined\\.parquet$', full.names = TRUE)
   testthat::expect_equal(length(exo2FlagFiles), 1)
 
   exo2FlagsOut <- try(
@@ -225,8 +225,8 @@ test_that("Unit test of wrap.wq.flags.R - Buoy site with profiling flags", {
   # Test 4: Verify buoy profiling logic (depth change >= 0.5 should get flag 1)
   # --------------------------------------------------------------------------------------------
   # Depth changes: c(NA, 0.6, -0.5, 0.05)
-  # Expected buoyProfilingQF: c(-1, 1, 1, 0)
-  testthat::expect_equal(exo2FlagsOut$buoyProfilingQF[1], -1)  # NA depth change
+  # Expected buoyProfilingQF: c(1, 1, 1, 0)
+  testthat::expect_equal(exo2FlagsOut$buoyProfilingQF[1], 1)   # Row before |0.6| change
   testthat::expect_equal(exo2FlagsOut$buoyProfilingQF[2], 1)   # |0.6| >= 0.5
   testthat::expect_equal(exo2FlagsOut$buoyProfilingQF[3], 1)   # |-0.5| >= 0.5
   testthat::expect_equal(exo2FlagsOut$buoyProfilingQF[4], 0)   # |0.05| < 0.5
@@ -234,10 +234,10 @@ test_that("Unit test of wrap.wq.flags.R - Buoy site with profiling flags", {
   # --------------------------------------------------------------------------------------------
   # Test 5: Verify Step flag is set to 0 when buoyProfilingQF = 1
   # --------------------------------------------------------------------------------------------
-  # Original Step values: c(0, 1, 1, 0)
-  # buoyProfilingQF values: c(-1, 1, 1, 0)
+  # Original Step values: c(1, 1, 1, 0)
+  # buoyProfilingQF values: c(1, 1, 1, 0)
   # Expected Step after processing: c(0, 0, 0, 0)
-  testthat::expect_equal(exo2FlagsOut$Step[1], 0)  # No change (buoyProfilingQF != 1)
+  testthat::expect_equal(exo2FlagsOut$Step[1], 0)  # Set to 0 on the preceding row
   testthat::expect_equal(exo2FlagsOut$Step[2], 0)  # Set to 0 (buoyProfilingQF == 1 & Step == 1)
   testthat::expect_equal(exo2FlagsOut$Step[3], 0)  # Set to 0 (buoyProfilingQF == 1 & Step == 1)
   testthat::expect_equal(exo2FlagsOut$Step[4], 0)  # No change (buoyProfilingQF != 1)
