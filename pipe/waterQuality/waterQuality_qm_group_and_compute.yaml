@@ -36,8 +36,8 @@ transform:
             Tmi=005 \
             VarTimeBgn=readout_time \
             VarTimeEnd=readout_time \
-            "GrpQfAlph1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistenceQF|exo2ZeroConductivityQF" \
-            "GrpQfBeta1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistenceQF|exo2ZeroConductivityQF" &
+            "GrpQfAlph1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistQF|exo2ZeroConductivityQF" \
+            "GrpQfBeta1=sensorDepth:sensorDepthNullQF|sensorDepthGapQF|sensorDepthRangeQF|sensorDepthPersistQF|exo2ZeroConductivityQF" &
           job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2conductivity' ]
         then
@@ -109,7 +109,7 @@ transform:
             VarTimeEnd=readout_time \
             "GrpQfAlph1=chlorophyll:chlorophyllNullQF|chlorophyllGapQF|chlorophyllRangeQF|chlorophyllPersistenceQF|chlorophyllStepQF|chlorophyllSpikeQF|chlorophyllZeroConductivityQF" \
             "GrpQfBeta1=chlorophyll:chlorophyllNullQF|chlorophyllGapQF|chlorophyllRangeQF|chlorophyllPersistenceQF|chlorophyllStepQF|chlorophyllSpikeQF|chlorophyllZeroConductivityQF" \
-            "GrpQfAlph2=chlaRelFluoro:chlaRelFluoroNullQF|chlaRelFluoroGapQF|chlaRelFluoroRangeQF|chlaRelFluoroPersistenceQF|chlaRelFluoroStepQF|chlaRelFluoroSpikeQF|chlorophyllZeroConductivityQF" \
+            "GrpQfAlph2=chlaRelFluoro:chlaRelFluoroNullQF|chlaRelFluoroGapQF|chlaRelFluoroRangeQF|chlaRelFluoroPersistenceQF|chlorophyllZeroConductivityQF" \
             "GrpQfBeta2=chlaRelFluoro:chlaRelFluoroNullQF|chlaRelFluoroGapQF|chlaRelFluoroRangeQF|chlaRelFluoroPersistenceQF|chlorophyllZeroConductivityQF" &
           job_pids+=("$!")
         elif [ $SENSOR_TYPE = 'exo2fdom' ]

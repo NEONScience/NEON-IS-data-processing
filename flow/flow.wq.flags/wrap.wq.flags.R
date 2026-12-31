@@ -58,6 +58,8 @@
 #' # changelog and author contributions / copyrights
 #   Nora Catolico (2026-11-11)
 #     original creation
+#   Nora Catolico (2026-12-30)
+#     updated buoy profiling flag to include the row before each step
 ##############################################################################################
 wrap.wq.flags <- function(DirIn,
                           DirOutBase,
@@ -191,6 +193,10 @@ wrap.wq.flags <- function(DirIn,
       # flag when depth change indicates profiling
       exo2Data$buoyProfilingQF[!na_mask_exo2 & abs(exo2Data$depthChange) >= 0.5] <- base::as.integer(1)
       exo2Data$buoyProfilingQF[!na_mask_exo2 & abs(exo2Data$depthChange) < 0.5] <- base::as.integer(0)
+      
+      # also flag the row before each step (depthChange at row i spans rows i-1 and i)
+      stepIdx <- base::which(!na_mask_exo2 & abs(exo2Data$depthChange) >= 0.5)
+      exo2Data$buoyProfilingQF[stepIdx[stepIdx > 1] - 1] <- base::as.integer(1)
     } 
   }
   
