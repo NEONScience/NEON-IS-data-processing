@@ -149,7 +149,7 @@ input:
         group_by: $1
     - pfs: 
         name: DATE_PATH
-        repo: surfacewaterPhysical_cron_monthly_and_pub_control_rl
+        repo: surfacewaterPhysical_cron_monthly_pub_control_rl
         glob: /(*/*)
         joinOn: $1
         outer_join: True # We want to run even if no data so pub_sync runs
