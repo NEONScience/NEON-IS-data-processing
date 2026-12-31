@@ -30,7 +30,7 @@ input:
       glob: /(*/*)
       joinOn: $1
   - pfs: 
-      repo: surfacewaterPhysical_cron_monthly_and_pub_control_rl
+      repo: surfacewaterPhysical_cron_monthly_pub_control_rl
       glob: /(*/*)
       joinOn: $1
       empty_files: true
