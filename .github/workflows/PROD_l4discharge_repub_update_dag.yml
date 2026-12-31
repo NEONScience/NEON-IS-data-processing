@@ -1,16 +1,13 @@
-name: CERT-troll-SW-GW-update-dag
+name: PROD-l4discharge-repub-update-dag
+permissions:
+  contents: read
 on:
   push:
     branches:
-      - 'cert'
+      - 'prod'
     paths:
-      # NOTE: Groundwater pipelines temporarily removed for Discharge testing
-      - 'pipe/troll/*.yaml'
-      - 'pipe/troll/pipe_list_troll.txt'
-      - 'pipe/surfacewaterPhysical/*.yaml'
-      - 'pipe/surfacewaterPhysical/pipe_list_surfacewaterPhysical.txt'
-      - 'pipe/l4discharge/*.yaml'
-      - 'pipe/l4discharge/pipe_list_l4discharge.txt'
+      - 'pipe/l4discharge_repub/*.yaml'
+      - 'pipe/l4discharge_repub/pipe_list_l4discharge_rl.txt'
   workflow_dispatch: {} # Allows trigger of workflow from web interface
 
 # Workflow-level concurrency
@@ -53,9 +50,9 @@ jobs:
     runs-on: arc-neon-gke
     #runs-on: ubuntu-latest 
     env:
-      PACHD_ADDRESS: grpcs://pachyderm-cert.transitions-nonprod.gcp.neoninternal.org:443
-      PACH_TOKEN: ${{ secrets.RepoOwnerPachydermCert }}
-      PATHS: 'pipe/troll=pipe_list_troll.txt,pipe/surfacewaterPhysical=pipe_list_surfacewaterPhysical.txt,pipe/l4discharge=pipe_list_l4discharge.txt' # Format: '<directory>=<pipe_list_file>'. Separate multiple with comma (e.g. 'pipe/pqs1=pipe_list_pqs1.txt,pipe/parWaterSurface=pipe_list_parWaterSurface.txt'). Order matters.
+      PACHD_ADDRESS: grpcs://pachyderm-prod.transitions.gcp.neoninternal.org:443
+      PACH_TOKEN: ${{ secrets.RepoOwnerPachydermProd }}
+      PATHS: 'pipe/l4discharge_repub=pipe_list_l4discharge_rl.txt' # Format: '<directory>=<pipe_list_file>'. Separate multiple with comma (e.g. 'pipe/pqs1=pipe_list_pqs1.txt,pipe/parWaterSurface=pipe_list_parWaterSurface.txt'). Order matters.
       TRANSACTION: True
       UPDATE_SCOPE: changed # 'all' or 'changed'. If not specified, all will be updated. 'changed' will update/create any changed/non-existent pipelines.
       CHANGED_FILES: ${{needs.changed_files.outputs.changed_file_list}}
