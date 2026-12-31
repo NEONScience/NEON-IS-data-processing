@@ -31,7 +31,8 @@
 #' the end time of the aggregation interval. If the data are instantaneous output, set NameVarTimeEnd to the same variable as 
 #' NameVarTimeBgn. If any part of the aggregation interval falls within the time range of the SRF, 
 #' the SRF will be applied. Note that the aggregation end time and SRF end time are exclusive, meaning they are not considered 
-#' part of the interval. Default is 'endDateTime'. 
+#' part of the interval. For identical data start and end times, the timestamp is treated as an instant:
+#' it is included at the SRF start and excluded at the SRF end. Default is 'endDateTime'.
 #' 
 #' @param log A logger object as produced by NEONprocIS.base::def.log.init to produce structured log
 #' output. Defaults to NULL, in which the logger will be created and used within the function.
@@ -90,7 +91,11 @@ def.srf.aply <- function(srf,
     
     # Populate the SRF for the applicable time period
     nameVarSrf <- pubWbTabl$fieldName[pubWbTabl$DPNumber == idDp[idxSrf]] # SRF term name
-    setQf <- dataTabl[[NameVarTimeEnd]] > srf$start_date[idxSrf] & dataTabl[[NameVarTimeBgn]] < srf$end_date[idxSrf] # Rows to flag
+    timeBgn <- dataTabl[[NameVarTimeBgn]]
+    timeEnd <- dataTabl[[NameVarTimeEnd]]
+    setQf <- (timeEnd > srf$start_date[idxSrf] |
+                (timeEnd == srf$start_date[idxSrf] & !base::is.na(timeBgn) & timeBgn == timeEnd)) &
+      timeBgn < srf$end_date[idxSrf]
     numRcd <- base::sum(setQf)
     dataTabl[setQf,nameVarSrf] <- srf$srf[idxSrf] # Populate flag
     log$debug(base::paste0('Populated ',numRcd, ' timestamps for SRF term ',nameVarSrf, ' with SRF value ', srf$srf[idxSrf]))
